@@ -21,4 +21,10 @@
     <InternalsVisibleTo Include="Certificates.Tests" />
   </ItemGroup>
 
+  <!-- Like the complaints portal: appsettings.Production.json (git-ignored) is kept here and published with the app.
+       The .example file is only a template and is never published. -->
+  <ItemGroup>
+    <None Update="appsettings.Production.json.example" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>

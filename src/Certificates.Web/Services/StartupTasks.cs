@@ -39,9 +39,11 @@ public static class StartupTasks
 
         var userName = config["Seed:AdminUserName"];
         var password = config["Seed:AdminPassword"];
-        if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(password)
+            || password.StartsWith("CHANGE-ME", StringComparison.OrdinalIgnoreCase))
         {
-            logger.LogWarning("No portal users exist. Set Seed:AdminUserName and Seed:AdminPassword (user-secrets or appsettings.Production.json) and restart.");
+            // Never create an admin with the template's placeholder password.
+            logger.LogWarning("No portal users exist. Set Seed:AdminUserName and a real Seed:AdminPassword (user-secrets or appsettings.Production.json) and restart.");
             return;
         }
 

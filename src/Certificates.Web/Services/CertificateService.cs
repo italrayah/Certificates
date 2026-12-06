@@ -13,7 +13,7 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
 {
     private readonly CertificateOptions _opt = options.Value;
 
-    public TimeZoneInfo Zone => TimeZoneInfo.FindSystemTimeZoneById(_opt.TimeZone);
+    public TimeZoneInfo Zone => CertificateRules.FindZone(_opt.TimeZone);
 
     /// <summary>The date a certificate issued right now would carry.</summary>
     public DateOnly IssueDateForNow() => CertificateRules.IssueDateFor(time.GetUtcNow(), Zone, _opt.IssueDateOffsetDays);
@@ -150,12 +150,12 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>The link printed in the QR code.</summary>
-    public string VerifyUrl(string code, HttpRequest request)
-    {
-        var baseUrl = string.IsNullOrWhiteSpace(_opt.PublicBaseUrl)
+    /// <summary>The portal's public address (PublicBaseUrl, or the address it was opened with), without a slash at the end.</summary>
+    public string PublicBase(HttpRequest request) =>
+        string.IsNullOrWhiteSpace(_opt.PublicBaseUrl)
             ? $"{request.Scheme}://{request.Host}{request.PathBase}"
             : _opt.PublicBaseUrl.TrimEnd('/');
-        return $"{baseUrl}/verify/{code}";
-    }
+
+    /// <summary>The link printed in the QR code.</summary>
+    public string VerifyUrl(string code, HttpRequest request) => $"{PublicBase(request)}/verify/{code}";
 }

@@ -37,6 +37,18 @@ public static partial class CertificateRules
     public static string FormatNumber(string prefix, int digits, int serial) =>
         prefix + serial.ToString(CultureInfo.InvariantCulture).PadLeft(Math.Max(1, digits), '0');
 
+    /// <summary>
+    /// Finds the time zone. Older Windows servers (before Server 2019) don't know IANA names such as "Asia/Qatar",
+    /// so the Windows name is tried too ("Arab Standard Time" is UTC+3, Qatar and Saudi Arabia).
+    /// </summary>
+    public static TimeZoneInfo FindZone(string id)
+    {
+        if (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone)) return zone;
+        if (TimeZoneInfo.TryConvertIanaIdToWindowsId(id, out var windowsId) && TimeZoneInfo.TryFindSystemTimeZoneById(windowsId, out zone)) return zone;
+        if (id == "Asia/Qatar" && TimeZoneInfo.TryFindSystemTimeZoneById("Arab Standard Time", out zone)) return zone;
+        throw new InvalidOperationException($"Time zone '{id}' was not found on this server. Set Certificates:TimeZone to \"Arab Standard Time\".");
+    }
+
     /// <summary>Today in the school's time zone plus the offset (2 days by default).</summary>
     public static DateOnly IssueDateFor(DateTimeOffset now, TimeZoneInfo zone, int offsetDays)
     {
