@@ -4,6 +4,9 @@
     var single = Model.Single;
     var batch = Model.Batch;
     var title = single is not null ? $"{single.Number} · {single.PersonName}" : $"Import #{batch!.Id} · {Model.Sheets.Count} certificates";
+    // File name for "Download PDF", without characters Windows doesn't allow.
+    var pdfName = single is not null ? $"{single.Number} - {single.PersonName}.pdf" : $"Certificates {batch!.FirstNumber}-{batch.LastNumber}.pdf";
+    pdfName = string.Concat(pdfName.Split(System.IO.Path.GetInvalidFileNameChars()));
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -14,7 +17,8 @@
     <link rel="icon" href="~/images/logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@400;600;700&family=UnifrakturMaguntia&display=swap" />
+    @* crossorigin lets "Download PDF" read the font list and embed the same fonts in the PDF *@
+    <link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@400;600;700&family=UnifrakturMaguntia&display=swap" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/certificate.css" asp-append-version="true" />
 </head>
@@ -50,7 +54,12 @@
         }
     </div>
     <div class="toolbar-right">
-        <button type="button" class="btn btn-orange" onclick="window.print()">Print / Save as PDF@(Model.Sheets.Count > 1 ? $" ({Model.Sheets.Count} pages)" : "")</button>
+        <button type="button" class="btn btn-light" onclick="window.print()"
+                title="Prints on paper. If it comes out rotated, choose Destination: Save as PDF, or set the printer to Landscape.">Print</button>
+        <button type="button" class="btn btn-orange" data-download-pdf data-filename="@pdfName"
+                title="Saves an A4 landscape PDF directly, no print settings needed.">
+            Download PDF@(Model.Sheets.Count > 1 ? $" ({Model.Sheets.Count} pages)" : "")
+        </button>
     </div>
 </div>
 
@@ -116,5 +125,8 @@
         fit();
     })();
 </script>
+<script src="https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="~/js/certificate-pdf.js" asp-append-version="true"></script>
 </body>
 </html>
