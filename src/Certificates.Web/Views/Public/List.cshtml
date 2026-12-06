@@ -33,23 +33,24 @@
         <div class="card" style="margin-bottom:16px">
             <b>Download all</b>
             <div class="muted small" style="margin:4px 0 12px">
-                @if (Model.PartCount == 1)
+                <b>One PDF</b>: a single file with one page per certificate. <b>Separate PDFs</b>: a ZIP file with one PDF per
+                certificate, each named after the certificate number and name.
+                @if (Model.PartCount > 1)
                 {
-                    <text>Opens all @count certificates on one page with a <b>Download PDF</b> button (one page per certificate).</text>
-                }
-                else
-                {
-                    <text>@count certificates are split into @Model.PartCount parts of up to @Model.PartSize, so each PDF stays a manageable size.</text>
+                    <text>The @count certificates are in @Model.PartCount parts of up to @Model.PartSize, so each download stays a manageable size.</text>
                 }
             </div>
-            <div class="actions" style="margin:0">
+            <div class="part-list">
                 @for (var p = 1; p <= Model.PartCount; p++)
                 {
                     var from = (p - 1) * Model.PartSize + 1;
                     var to = Math.Min(p * Model.PartSize, count);
-                    <a class="btn @(p == 1 ? "btn-orange" : "btn-light")" href="@Url.Action("Print", "Public", new { token = Model.Token, part = p })">
-                        @(Model.PartCount == 1 ? "Open all certificates" : $"Part {p}: {from}–{to}")
-                    </a>
+                    <div class="part-row">
+                        <span class="part-name">@(Model.PartCount == 1 ? $"All {count} certificates" : $"Part {p}: certificates {from}–{to}")</span>
+                        <a class="btn btn-sm btn-orange" href="@Url.Action("Print", "Public", new { token = Model.Token, part = p, download = "pdf" })">One PDF</a>
+                        <a class="btn btn-sm" href="@Url.Action("Print", "Public", new { token = Model.Token, part = p, download = "zip" })">Separate PDFs (ZIP)</a>
+                        <a class="btn btn-sm btn-light" href="@Url.Action("Print", "Public", new { token = Model.Token, part = p })">Open</a>
+                    </div>
                 }
             </div>
         </div>
@@ -65,7 +66,10 @@
                         <td>@c.PersonName</td>
                         <td>@c.CourseNameEn<span class="ar" dir="rtl">@c.CourseNameAr</span></td>
                         <td style="white-space:nowrap">@CertificateRules.FormatDate(c.IssueDate)</td>
-                        <td><a class="btn btn-light btn-sm" href="@Url.Action("Print", "Public", new { token = Model.Token, id = c.Id })">Open</a></td>
+                        <td style="white-space:nowrap">
+                            <a class="btn btn-light btn-sm" href="@Url.Action("Print", "Public", new { token = Model.Token, id = c.Id })">Open</a>
+                            <a class="btn btn-sm" href="@Url.Action("Print", "Public", new { token = Model.Token, id = c.Id, download = "pdf" })" title="Download this certificate as its own PDF">PDF</a>
+                        </td>
                     </tr>
                 }
                 </tbody>

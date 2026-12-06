@@ -220,6 +220,11 @@ td .ar { display: block; color: var(--muted); font-size: 13px; }
 .stat-muted .stat-icon { background: linear-gradient(135deg, #b8aaa3, #8b7f78); box-shadow: none; }
 .stat-muted b { color: #6b5f59; }
 
+/* ---- recipient page: download parts ---- */
+.part-list { display: grid; gap: 8px; }
+.part-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: #fffaf6; border: 1px solid var(--line); }
+.part-name { flex: 1; min-width: 200px; font-weight: 600; color: var(--maroon); }
+
 /* ---- selecting certificates on the History page ---- */
 th.sel-col, td.sel-col { width: 38px; padding-right: 0; text-align: center; }
 td.sel-col input, th.sel-col input { cursor: pointer; }

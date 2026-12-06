@@ -80,6 +80,13 @@
     <div class="toolbar-right">
         <button type="button" class="btn btn-light" onclick="window.print()"
                 title="Prints on paper. If it comes out rotated, choose Destination: Save as PDF, or set the printer to Landscape.">Print</button>
+        @if (Model.Sheets.Count > 1)
+        {
+            <button type="button" class="btn btn-light" data-download-zip data-filename="@(System.IO.Path.ChangeExtension(pdfName, ".zip"))"
+                    title="A ZIP file with a separate PDF for each certificate, named after the certificate">
+                Separate PDFs (ZIP)
+            </button>
+        }
         <button type="button" class="btn btn-orange" data-download-pdf data-filename="@pdfName"
                 title="Saves an A4 landscape PDF directly, no print settings needed.">
             Download PDF@(Model.Sheets.Count > 1 ? $" ({Model.Sheets.Count} pages)" : "")
@@ -203,6 +210,7 @@
     })();
 </script>
 <script src="https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="~/js/certificate-pdf.js" asp-append-version="true"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script src="~/js/certificate-pdf.js" asp-append-version="true"></script>
 </body>
 </html>

@@ -1,9 +1,11 @@
 @model SheetViewModel
 @{
     var c = Model.Certificate;
+    // File name when this certificate is saved as its own PDF (ZIP download), without characters Windows doesn't allow.
+    var fileName = string.Concat($"{c.Number} - {c.PersonName}.pdf".Split(System.IO.Path.GetInvalidFileNameChars()));
 }
 <div class="sheet-wrap">
-<div class="sheet">
+<div class="sheet" data-filename="@fileName">
     <div class="qr">
         @Html.Raw(Model.QrSvg)
         <div class="qr-cap">Scan to verify<br /><span dir="rtl">امسح للتحقق</span></div>
