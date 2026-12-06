@@ -1,6 +1,6 @@
 {
   "ConnectionStrings": {
-    "Certificates": "Server=SERVER,PORT;Database=RayahCertificates;User ID=SQL_LOGIN;Password=CHANGE-ME;TrustServerCertificate=True;MultipleActiveResultSets=False"
+    "Certificates": "Server=SERVER,PORT;Database=Certificates;User ID=SQL_LOGIN;Password=CHANGE-ME;TrustServerCertificate=True;MultipleActiveResultSets=False"
   },
   "Certificates": {
     "PublicBaseUrl": "https://certificates.example.qa"

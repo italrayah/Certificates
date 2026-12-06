@@ -481,7 +481,7 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-# RayahCertificates: never commit server config, logins or secrets
+# Certificates: never commit server config, logins or secrets
 **/appsettings.Production.json
 **/appsettings.*.local.json
 *.local.txt

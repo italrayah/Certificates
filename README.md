@@ -1,4 +1,4 @@
-# Rayah Certificates
+# Certificates
 
 Portal for issuing Al Rayah Driving School completion certificates (e.g. *Defensive Driving Course (Motorcycle)*),
 printed on A4 landscape with a QR code that anyone can scan to check the certificate is genuine.
@@ -57,16 +57,16 @@ Certificates keep the course names they were printed with, so renaming a type ne
 powershell -ExecutionPolicy Bypass -File tools\dev-run.ps1
 ```
 
-Opens on http://localhost:5240 using LocalDB database `RayahCertificates` (created and migrated automatically).
+Opens on http://localhost:5240 using LocalDB database `Certificates` (created and migrated automatically).
 On the first start it creates a local admin `test-admin`; the password is in `tools\TestLogins.local.txt`
-(git-ignored). Or open `RayahCertificates.sln` in Visual Studio and run `Certificates.Web` (profile *http*);
+(git-ignored). Or open `Certificates.sln` in Visual Studio and run `Certificates.Web` (profile *http*);
 the first admin then comes from user-secrets `Seed:AdminUserName` / `Seed:AdminPassword`.
 
 Fonts (Cairo, Poppins, UnifrakturMaguntia) load from Google Fonts, so the PC printing needs internet access.
 
 ## Deploy
 
-1. Create an empty database (e.g. `RayahCertificates`) and a SQL login for it.
+1. Create an empty database (e.g. `Certificates`) and a SQL login for it.
 2. Publish `src/Certificates.Web` to IIS (ASP.NET Core Hosting Bundle for .NET 10).
 3. Copy `appsettings.Production.json.example` to `appsettings.Production.json` next to the app and fill in the
    connection string, `PublicBaseUrl` and the first admin (`Seed:*`). Tables are created on first start.

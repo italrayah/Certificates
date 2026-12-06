@@ -1,0 +1,10 @@
+<Project>
+  <!--
+    The GitHub repository uses SHA-256 commit IDs. The SDK's SourceLink step only accepts SHA-1 IDs and fails the
+    build ("SourceRoot.RevisionId ... is not a valid commit hash"), so it is switched off for every project here.
+  -->
+  <PropertyGroup>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+</Project>

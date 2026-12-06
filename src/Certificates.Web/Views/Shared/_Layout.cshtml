@@ -9,7 +9,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@(ViewData["Title"] ?? "Certificates") · Al Rayah Certificates</title>
+    <title>@(ViewData["Title"] ?? "Certificates") · Certificates</title>
     <link rel="icon" href="~/images/logo.png" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
@@ -19,7 +19,7 @@
     <header class="topbar">
         <a class="brand" href="@Url.Action("Index", "Certificates")">
             <img src="~/images/logo.png" alt="" />
-            <span>Al Rayah Certificates</span>
+            <span>Certificates</span>
         </a>
         <nav class="nav">
             <a class="@(page == "new" ? "active" : "")" href="@Url.Action("Create", "Certificates")">New certificate</a>
