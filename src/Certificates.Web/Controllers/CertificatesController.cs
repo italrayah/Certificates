@@ -42,6 +42,7 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
         var model = new IssueViewModel { CertificateTypeId = typeId };
         await FillAsync(model, ct);
         if (model.CertificateTypeId is null && model.Types.Count == 1) model.CertificateTypeId = model.Types[0].Id;
+        model.IssueDate = model.DefaultIssueDate;
         return View(model);
     }
 
@@ -51,6 +52,8 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
         var qid = CertificateRules.NormalizeQatarId(model.QatarId);
         if (!string.IsNullOrWhiteSpace(model.QatarId) && !CertificateRules.IsValidQatarId(qid))
             ModelState.AddModelError(nameof(model.QatarId), "QID must be 11 digits.");
+        if (model.IssueDate is { } date && certificates.CheckIssueDate(date) is { } dateError)
+            ModelState.AddModelError(nameof(model.IssueDate), dateError);
 
         if (ModelState.IsValid && !model.ConfirmDuplicate)
         {
@@ -68,7 +71,7 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
         try
         {
             var cert = await certificates.IssueAsync(
-                new IssueRequest(model.CertificateTypeId!.Value, model.PersonName, model.QatarId, model.Nationality),
+                new IssueRequest(model.CertificateTypeId!.Value, model.PersonName, model.QatarId, model.Nationality, model.IssueDate),
                 User.GetUserId(), ct);
             TempData["Success"] = $"Certificate {cert.Number} issued.";
             return RedirectToAction(nameof(Print), new { id = cert.Id });
@@ -121,7 +124,7 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
     {
         model.Types = await db.CertificateTypes.AsNoTracking().Where(t => t.IsActive).OrderBy(t => t.NameEn).ToListAsync(ct);
         model.NextNumber = certificates.Format(await certificates.GetNextSerialAsync(ct));
-        model.IssueDateText = CertificateRules.FormatDate(certificates.IssueDateForNow());
+        model.DefaultIssueDate = certificates.IssueDateForNow();
         model.NationalitySuggestions = await db.Certificates.AsNoTracking()
             .Select(c => c.Nationality).Distinct().OrderBy(n => n).Take(300).ToListAsync(ct);
     }

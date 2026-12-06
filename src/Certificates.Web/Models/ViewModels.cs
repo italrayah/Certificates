@@ -33,13 +33,17 @@ public sealed class IssueViewModel
     [Required(ErrorMessage = "Enter the nationality."), MaxLength(100), Display(Name = "Nationality")]
     public string Nationality { get; set; } = "";
 
+    /// <summary>Printed on the certificate. Filled with today + 2 days; staff may change it.</summary>
+    [Required(ErrorMessage = "Enter the certificate date."), DataType(DataType.Date), Display(Name = "Certificate date")]
+    public DateOnly? IssueDate { get; set; }
+
     /// <summary>Ticked after the warning that this QID already has the same certificate.</summary>
     public bool ConfirmDuplicate { get; set; }
 
     public List<CertificateType> Types { get; set; } = [];
     public List<Certificate> Existing { get; set; } = [];
     public string NextNumber { get; set; } = "";
-    public string IssueDateText { get; set; } = "";
+    public DateOnly DefaultIssueDate { get; set; }
     public List<string> NationalitySuggestions { get; set; } = [];
 }
 
@@ -84,7 +88,8 @@ public sealed class ImportPreviewViewModel
     public bool IncludeAlreadyIssued { get; init; }
     public string FirstNumber { get; init; } = "";
     public string LastNumber { get; init; } = "";
-    public string IssueDateText { get; init; } = "";
+    public DateOnly DefaultIssueDate { get; init; }
+    public DateOnly IssueDate { get; init; }
     public string RowsJson { get; init; } = "[]";
     public string? Error { get; set; }
     public int ErrorCount => Rows.Count(r => !r.IsValid);

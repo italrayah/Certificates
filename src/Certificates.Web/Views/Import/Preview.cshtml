@@ -39,9 +39,14 @@
     }
     @if (issueCount > 0)
     {
+        <div class="field" style="margin-bottom:12px">
+            <label for="issueDate">Certificate date <span class="muted small" style="font-weight:400">(default: today + 2 days, @CertificateRules.FormatDate(Model.DefaultIssueDate))</span></label>
+            <input type="date" id="issueDate" name="issueDate" class="date-input" required
+                   value="@Model.IssueDate.ToString("yyyy-MM-dd")" />
+            <span class="muted small">The same date is printed on every certificate in this import.</span>
+        </div>
         <div>
-            Issue <b>@issueCount</b> certificate@(issueCount == 1 ? "" : "s"), numbers <b>@Model.FirstNumber</b>@(issueCount > 1 ? $" to {Model.LastNumber}" : ""),
-            dated <b>@Model.IssueDateText</b>.
+            Issue <b>@issueCount</b> certificate@(issueCount == 1 ? "" : "s"), numbers <b>@Model.FirstNumber</b>@(issueCount > 1 ? $" to {Model.LastNumber}" : "").
         </div>
         <div class="actions">
             <button type="submit" class="btn btn-orange" id="issue-btn">Issue @issueCount certificate@(issueCount == 1 ? "" : "s") and open for printing</button>

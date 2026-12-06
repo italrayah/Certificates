@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace Certificates.Web.Services;
 
-public sealed record IssueRequest(int CertificateTypeId, string PersonName, string QatarId, string Nationality);
+public sealed record IssueRequest(int CertificateTypeId, string PersonName, string QatarId, string Nationality, DateOnly? IssueDate = null);
 
 public sealed record PersonRow(string Name, string QatarId, string Nationality);
 
@@ -17,6 +17,18 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
 
     /// <summary>The date a certificate issued right now would carry.</summary>
     public DateOnly IssueDateForNow() => CertificateRules.IssueDateFor(time.GetUtcNow(), Zone, _opt.IssueDateOffsetDays);
+
+    /// <summary>
+    /// Staff may change the date (default today + 2 days). It must be a real date, from 2000 up to one year ahead.
+    /// Returns an error message, or null when the date is fine.
+    /// </summary>
+    public string? CheckIssueDate(DateOnly date)
+    {
+        var today = CertificateRules.IssueDateFor(time.GetUtcNow(), Zone, 0);
+        if (date < new DateOnly(2000, 1, 1)) return "The certificate date is too far in the past.";
+        if (date > today.AddYears(1)) return "The certificate date can be at most one year ahead.";
+        return null;
+    }
 
     public string Format(int serial) => CertificateRules.FormatNumber(_opt.NumberPrefix, _opt.NumberDigits, serial);
 
@@ -31,15 +43,18 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
             .OrderByDescending(c => c.Id).ToListAsync(ct);
 
     public async Task<Certificate> IssueAsync(IssueRequest req, int userId, CancellationToken ct) =>
-        (await IssueManyAsync(req.CertificateTypeId, [new PersonRow(req.PersonName, req.QatarId, req.Nationality)], userId, null, ct)).Single();
+        (await IssueManyAsync(req.CertificateTypeId, [new PersonRow(req.PersonName, req.QatarId, req.Nationality)], userId, null, req.IssueDate, ct)).Single();
 
     /// <summary>
     /// Issues one certificate per person, with consecutive numbers, all or nothing. When <paramref name="fileName"/>
     /// is given (Excel import) the certificates are grouped in an <see cref="ImportBatch"/> for printing together.
+    /// <paramref name="issueDate"/> is the date printed on all of them; null means the default (today + 2 days).
     /// </summary>
-    public async Task<List<Certificate>> IssueManyAsync(int typeId, IReadOnlyList<PersonRow> people, int userId, string? fileName, CancellationToken ct)
+    public async Task<List<Certificate>> IssueManyAsync(int typeId, IReadOnlyList<PersonRow> people, int userId, string? fileName, DateOnly? issueDate, CancellationToken ct)
     {
         if (people.Count == 0) throw new InvalidOperationException("There is nobody to issue a certificate to.");
+        var date = issueDate ?? IssueDateForNow();
+        if (CheckIssueDate(date) is { } dateError) throw new InvalidOperationException(dateError);
         var type = await db.CertificateTypes.SingleOrDefaultAsync(t => t.Id == typeId && t.IsActive, ct)
             ?? throw new InvalidOperationException("Choose an active certificate type.");
 
@@ -58,7 +73,6 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
             .ToListAsync(ct)).Single();
 
         var now = time.GetUtcNow().UtcDateTime;
-        var issueDate = IssueDateForNow();
         ImportBatch? batch = null;
         if (fileName is not null)
         {
@@ -86,7 +100,7 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
             PersonName = CertificateRules.NormalizeText(p.Name),
             QatarId = CertificateRules.NormalizeQatarId(p.QatarId),
             Nationality = CertificateRules.NormalizeText(p.Nationality),
-            IssueDate = issueDate,
+            IssueDate = date,
             CreatedUtc = now,
             CreatedByUserId = userId,
             ImportBatch = batch,
