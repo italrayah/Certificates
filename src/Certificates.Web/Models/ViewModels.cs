@@ -58,6 +58,11 @@ public sealed class CertificateListViewModel
     public List<Certificate> Items { get; set; } = [];
     public List<CertificateType> Types { get; set; } = [];
     public int PageCount => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+
+    public int StatTotal { get; set; }
+    public int StatToday { get; set; }
+    public int StatMonth { get; set; }
+    public int StatCancelled { get; set; }
 }
 
 public sealed record SheetViewModel(Certificate Certificate, string QrSvg, string VerifyUrl);

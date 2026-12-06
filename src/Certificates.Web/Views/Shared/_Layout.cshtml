@@ -2,7 +2,8 @@
     var page = ViewData["Page"] as string ?? "";
     var signedIn = User.Identity?.IsAuthenticated == true;
     var isAdmin = User.IsInRole("Admin");
-    var displayName = User.FindFirst("display_name")?.Value ?? User.Identity?.Name;
+    var displayName = User.FindFirst("display_name")?.Value ?? User.Identity?.Name ?? "";
+    var initials = string.Concat(displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -11,15 +12,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@(ViewData["Title"] ?? "Certificates") · Certificates</title>
     <link rel="icon" href="~/images/logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body>
+<body class="@(signedIn ? "app" : "guest")">
 @if (signedIn)
 {
     <header class="topbar">
         <a class="brand" href="@Url.Action("Index", "Certificates")">
-            <img src="~/images/logo.png" alt="" />
-            <span>Certificates</span>
+            <span class="brand-logo"><img src="~/images/logo.png" alt="" /></span>
+            <span class="brand-text">Certificates<small>Issue · Print · Verify</small></span>
         </a>
         <nav class="nav">
             <a class="@(page == "new" ? "active" : "")" href="@Url.Action("Create", "Certificates")">New certificate</a>
@@ -27,19 +31,29 @@
             <a class="@(page == "list" ? "active" : "")" href="@Url.Action("Index", "Certificates")">Issued</a>
             @if (isAdmin)
             {
+                <span class="nav-sep" aria-hidden="true"></span>
                 <a class="@(page == "types" ? "active" : "")" href="@Url.Action("Index", "CertificateTypes")">Certificate types</a>
                 <a class="@(page == "users" ? "active" : "")" href="@Url.Action("Index", "Users")">Users</a>
                 <a class="@(page == "settings" ? "active" : "")" href="@Url.Action("Index", "Settings")">Numbering</a>
             }
         </nav>
         <div class="user">
-            <a class="muted" href="@Url.Action("ChangePassword", "Account")" title="Change password">@displayName</a>
+            <a class="user-chip" href="@Url.Action("ChangePassword", "Account")" title="Change password">
+                <span class="avatar">@initials</span>
+                <span class="user-name">@displayName</span>
+            </a>
             <form method="post" asp-controller="Account" asp-action="Logout">
                 <button type="submit" class="btn btn-ghost">Sign out</button>
             </form>
         </div>
     </header>
+    <div class="hero-band" aria-hidden="true"></div>
 }
+<svg class="bg-wave" viewBox="0 0 1000 130" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,62 C260,18 640,8 1000,36 L1000,130 L0,130 Z" fill="#f07a26" />
+    <path d="M250,130 C470,92 720,58 1000,44 L1000,130 Z" fill="#ffffff" />
+    <path d="M300,130 C520,98 760,66 1000,54 L1000,130 Z" fill="#6a1a33" />
+</svg>
 <main class="page">
     @if (TempData["Success"] is string ok)
     {

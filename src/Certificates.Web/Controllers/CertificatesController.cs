@@ -29,10 +29,21 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
         page = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / (double)PageSize)));
         var items = await query.OrderByDescending(c => c.Serial).Skip((page - 1) * PageSize).Take(PageSize).ToListAsync(ct);
 
+        // Summary tiles: counted on school (Qatar) days, by when the certificate was issued.
+        var zone = certificates.Zone;
+        var localNow = TimeZoneInfo.ConvertTime(DateTime.UtcNow, zone);
+        var todayUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(localNow.Date, DateTimeKind.Unspecified), zone);
+        var monthUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(new DateTime(localNow.Year, localNow.Month, 1), DateTimeKind.Unspecified), zone);
+        var all = db.Certificates.AsNoTracking();
+
         return View(new CertificateListViewModel
         {
             Q = q, TypeId = typeId, BatchId = batchId, Page = page, PageSize = PageSize, TotalCount = total, Items = items,
             Types = await db.CertificateTypes.AsNoTracking().OrderBy(t => t.NameEn).ToListAsync(ct),
+            StatTotal = await all.CountAsync(c => !c.IsRevoked, ct),
+            StatToday = await all.CountAsync(c => !c.IsRevoked && c.CreatedUtc >= todayUtc, ct),
+            StatMonth = await all.CountAsync(c => !c.IsRevoked && c.CreatedUtc >= monthUtc, ct),
+            StatCancelled = await all.CountAsync(c => c.IsRevoked, ct),
         });
     }
 
