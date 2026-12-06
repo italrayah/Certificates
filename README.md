@@ -28,6 +28,22 @@ QID twice in the file (all skipped), and students who already have this certific
 **Issue** gives the good rows consecutive numbers in one go and opens them all for printing, one A4 page each.
 Every import is listed under *Recent imports* with **Print all** to print the batch again.
 
+## Sending by email
+
+Always from the no-reply mailbox (Microsoft 365, same setup as the complaints portal), sent by the server in the
+background at about 25 a minute (Microsoft's limit is ~30), so staff never wait. Each email has a button to a page
+(`/c/{secret code}`, no login) where the recipient views the certificates and downloads them as PDF; big sets are
+split into parts of 100. The link's code is separate from the QR code. Cancelled certificates are left out.
+
+- **One certificate**: *Send by email* box on the certificate page; type the address.
+- **A whole batch to one address** (e.g. the company): one email with all of them.
+- **Each to its own address**: download the batch's email sheet (already lists the certificates), type the emails,
+  upload it, check, send. Rows with the same address become one email.
+- **History**: *Email* button sends everything matching the filters to one address.
+- **Emails** page: every email with Waiting / Sent / Failed, how often the link was opened, *Retry* for failures.
+
+On a laptop (`Mail:Mode` = `Folder`) emails are saved as .html files in `App_Data\Mail` instead of being sent.
+
 ## Pages
 
 - **New certificate** → saves and opens the certificate. **Print / Save as PDF** uses the browser's print
@@ -66,12 +82,12 @@ Fonts (Cairo, Poppins, UnifrakturMaguntia) load from Google Fonts, so the PC pri
 
 ## Deploy
 
-1. Create an empty database (e.g. `Certificates`) and a SQL login for it.
-2. Publish `src/Certificates.Web` to IIS (ASP.NET Core Hosting Bundle for .NET 10).
-3. Copy `appsettings.Production.json.example` to `appsettings.Production.json` next to the app and fill in the
-   connection string, `PublicBaseUrl` and the first admin (`Seed:*`). Tables are created on first start.
-4. Sign in, change the admin password, remove `Seed:AdminPassword` from the file, set **Numbering** if the
-   certificates should continue from an earlier number, and add staff under **Users**.
+Full step-by-step guide for the server admin: [deploy/DEPLOY.md](deploy/DEPLOY.md), with the database scripts
+`deploy/01_CreateDatabase.sql` and `deploy/02_CreateTables.sql`.
+
+In short: create the database (scripts), install the .NET 10 Hosting Bundle, publish `src/Certificates.Web` to
+IIS, create `appsettings.Production.json` on the server (connection string, `PublicBaseUrl`, first admin), sign in,
+change the password, remove `Seed:AdminPassword`, set **Numbering**, add staff under **Users**.
 
 ## Tests
 
