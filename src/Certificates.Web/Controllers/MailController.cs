@@ -95,6 +95,31 @@ public sealed class MailController(CertificatesDbContext db, MailQueue queue, Ce
         return RedirectToAction("Index", "Certificates", filter.ToRouteValues());
     }
 
+    /// <summary>The certificates ticked on the History page, to one address, as one email.</summary>
+    [HttpPost]
+    public async Task<IActionResult> SendSelected(string? ids, string? to, string? returnUrl, CancellationToken ct)
+    {
+        var selected = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => int.TryParse(s, out var n) ? n : 0).Where(n => n > 0).Distinct().ToList();
+        var back = Url.IsLocalUrl(returnUrl) ? returnUrl! : Url.Action("Index", "Certificates")!;
+
+        if (selected.Count == 0) TempData["Error"] = "Tick at least one certificate first.";
+        else if (selected.Count > MailQueue.MaxCertificatesPerEmail) TempData["Error"] = $"One email can hold at most {MailQueue.MaxCertificatesPerEmail} certificates.";
+        else
+        {
+            // Keep the certificate-number order in the email; cancelled ones are refused by the queue with a clear message.
+            var ordered = new List<int>();
+            foreach (var chunk in selected.Chunk(1000))
+                ordered.AddRange(await db.Certificates.Where(c => chunk.Contains(c.Id)).OrderBy(c => c.Serial).Select(c => c.Id).ToListAsync(ct));
+            if (await TryQueueAsync([new MailRequest(to ?? "", ordered.Count == selected.Count ? ordered : selected)], null, ct) is not null)
+            {
+                TempData["Success"] = $"One email with {selected.Count} selected certificate{(selected.Count == 1 ? "" : "s")} to {to!.Trim()} is in the queue. Follow it on the Emails page.";
+                TempData["ClearSelection"] = true;
+            }
+        }
+        return LocalRedirect(back);
+    }
+
     /// <summary>Excel sheet for "each to its own address", filled with the batch's certificates.</summary>
     [HttpGet]
     public async Task<IActionResult> EmailSheetTemplate(int batchId, CancellationToken ct)

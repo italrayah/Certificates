@@ -220,12 +220,40 @@ td .ar { display: block; color: var(--muted); font-size: 13px; }
 .stat-muted .stat-icon { background: linear-gradient(135deg, #b8aaa3, #8b7f78); box-shadow: none; }
 .stat-muted b { color: #6b5f59; }
 
+/* ---- selecting certificates on the History page ---- */
+th.sel-col, td.sel-col { width: 38px; padding-right: 0; text-align: center; }
+td.sel-col input, th.sel-col input { cursor: pointer; }
+td.sel-col input:disabled { cursor: not-allowed; opacity: .4; }
+tbody tr.row-selected td { background: #fff4ec; }
+tbody tr.row-selected:hover td { background: #ffeadb; }
+.sel-bar {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 30;
+    width: min(1100px, calc(100% - 24px));
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px 16px; border-radius: 16px;
+    background: rgba(47, 8, 21, .96); color: #fff; box-shadow: var(--shadow-lg);
+    backdrop-filter: blur(8px);
+}
+.sel-bar[hidden] { display: none; }
+.sel-info { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.sel-info b { font-family: var(--head-font); font-size: 20px; color: #ffb27a; }
+.sel-info .muted { color: #e9c9d3; }
+.sel-info a { color: #ffd2b0; }
+.sel-send { display: flex; gap: 8px; flex: 1; min-width: 280px; margin: 0; }
+.sel-send input[type=email] { flex: 1; }
+body.has-sel-bar .page { padding-bottom: 170px; }
+.select-all-banner {
+    margin: 0 0 12px; padding: 10px 16px; border-radius: 12px; text-align: center;
+    background: #fff4ec; border: 1px solid #ffd2b0; color: #7a3a10; font-size: 14px;
+}
+.select-all-banner[hidden], .history-filters[hidden] { display: none; }
+.select-all-banner a { font-weight: 700; color: var(--maroon); margin-left: 6px; }
+
 /* ---- history filters / export ---- */
 .history-filters {
     background: rgba(255, 255, 255, .92); border-radius: var(--radius); box-shadow: var(--shadow);
     padding: 16px 18px; margin-bottom: 16px; display: grid; gap: 12px;
 }
-.history-filters[hidden] { display: none; }
 .hf-row { display: grid; grid-template-columns: 2fr 1.4fr 1fr 1fr; gap: 12px; }
 .hf-row + .hf-row { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
 .history-filters label { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: #8b7f78; }

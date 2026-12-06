@@ -40,6 +40,7 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
             StatToday = await all.CountAsync(c => !c.IsRevoked && c.CreatedUtc >= todayUtc, ct),
             StatMonth = await all.CountAsync(c => !c.IsRevoked && c.CreatedUtc >= monthUtc, ct),
             StatCancelled = await all.CountAsync(c => c.IsRevoked, ct),
+            MatchingValid = await query.CountAsync(c => !c.IsRevoked, ct),
         });
     }
 
@@ -163,6 +164,46 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
             .OrderBy(c => c.Serial).ToListAsync(ct);
         if (certs.Count == 0) return RedirectToAction(nameof(Index), new { batchId = id });
         return View(nameof(Print), new PrintViewModel { Sheets = certs.Select(Sheet).ToList(), Batch = batch, IsAdmin = User.IsInRole("Admin"), MailEnabled = mail.Value.Enabled });
+    }
+
+    /// <summary>
+    /// For "Select all N matching" on the History page: every valid (not cancelled) certificate matching the filters,
+    /// as [id, number] pairs, up to the most one email can hold.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> SelectIds([FromQuery] HistoryFilter filter, CancellationToken ct)
+    {
+        var max = Certificates.Web.Services.Mail.MailQueue.MaxCertificatesPerEmail;
+        var rows = await CertificateHistory.Apply(db.Certificates.AsNoTracking(), filter, certificates.Zone)
+            .Where(c => !c.IsRevoked).OrderBy(c => c.Serial)
+            .Select(c => new { c.Id, c.Number }).Take(max + 1).ToListAsync(ct);
+        return Json(new
+        {
+            tooMany = rows.Count > max,
+            max,
+            items = rows.Take(max).Select(r => new object[] { r.Id, r.Number }),
+        });
+    }
+
+    /// <summary>The certificates ticked on the History page (up to 200), together on one page with Print and Download PDF.</summary>
+    [HttpGet]
+    public async Task<IActionResult> PrintSelected(string? ids, CancellationToken ct)
+    {
+        var selected = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => int.TryParse(s, out var n) ? n : 0).Where(n => n > 0).Distinct().Take(200).ToList();
+        var certs = await db.Certificates.AsNoTracking().Where(c => selected.Contains(c.Id)).OrderBy(c => c.Serial).ToListAsync(ct);
+        if (certs.Count == 0) return RedirectToAction(nameof(Index));
+
+        var name = certs.Count == 1 ? $"{certs[0].Number} - {certs[0].PersonName}.pdf" : $"Certificates {certs[0].Number}-{certs[^1].Number} ({certs.Count}).pdf";
+        // Same page layout the email link uses: just the certificates, Print and Download PDF.
+        return View(nameof(Print), new PrintViewModel
+        {
+            Sheets = certs.Select(Sheet).ToList(),
+            IsPublic = true,
+            Heading = $"{certs.Count} selected certificate{(certs.Count == 1 ? "" : "s")}",
+            PdfFileName = string.Concat(name.Split(Path.GetInvalidFileNameChars())),
+            BackUrl = Url.Action(nameof(Index)),
+        });
     }
 
     private SheetViewModel Sheet(Certificate c)

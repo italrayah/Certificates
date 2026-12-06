@@ -128,7 +128,9 @@
 
 <div class="result-bar">
     <div>
-        <b>@Model.TotalCount</b> certificate@(Model.TotalCount == 1 ? "" : "s") @(f.IsFiltered ? "match the filters" : "in total")    </div>
+        <b>@Model.TotalCount</b> certificate@(Model.TotalCount == 1 ? "" : "s") @(f.IsFiltered ? "match the filters" : "in total")
+        <span class="muted small">· tick certificates to send or open only those</span>
+    </div>
     <div class="export">
         <span class="muted small">Export @(f.IsFiltered ? "these" : "all") @Model.TotalCount:</span>
         <a class="btn btn-sm btn-excel @(Model.TotalCount == 0 ? "disabled" : "")" href="@Url.Action("Export", xlsx)">
@@ -155,15 +157,21 @@
     </div>
 </form>
 
+@* Shown when the whole page is ticked and more certificates match than fit on one page (like Gmail). *@
+<div class="select-all-banner" id="select-all-banner" hidden data-url="@Url.Action("SelectIds", f.ToRouteValues())">
+    <span id="sa-text"></span>
+    <a href="#" id="sa-action"></a>
+</div>
+
 <div class="table-wrap">
     <table>
         <thead>
-            <tr><th>Number</th><th>Name</th><th>QID</th><th>Nationality</th><th>Certificate</th><th>Certificate date</th><th>Issued</th><th></th></tr>
+            <tr><th class="sel-col"><input type="checkbox" id="select-page" title="Select all valid certificates on this page" /></th><th>Number</th><th>Name</th><th>QID</th><th>Nationality</th><th>Certificate</th><th>Certificate date</th><th>Issued</th><th></th></tr>
         </thead>
         <tbody>
         @if (Model.Items.Count == 0)
         {
-            <tr><td colspan="8" class="empty">
+            <tr><td colspan="9" class="empty">
                 <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></div>
                 <b>No certificates found</b>
                 @if (f.IsFiltered)
@@ -180,6 +188,16 @@
         {
             var c = row.Certificate;
             <tr class="@(c.IsRevoked ? "row-cancelled" : "")">
+                <td class="sel-col">
+                    @if (c.IsRevoked)
+                    {
+                        <input type="checkbox" disabled title="Cancelled certificates can't be sent" />
+                    }
+                    else
+                    {
+                        <input type="checkbox" class="sel" value="@c.Id" data-number="@c.Number" title="Select @c.Number" />
+                    }
+                </td>
                 <td style="white-space:nowrap">
                     <b>@c.Number</b><br />
                     @if (c.IsRevoked)
@@ -230,8 +248,116 @@
     </div>
 }
 
+@* Appears when certificates are ticked. The selection is kept while moving between pages and filters. *@
+<div class="sel-bar" id="sel-bar" hidden>
+    <div class="sel-info">
+        <b id="sel-count">0</b> selected
+        <span class="muted small" id="sel-list"></span>
+        <a href="#" id="sel-clear" class="small">Clear</a>
+    </div>
+    <form method="post" asp-controller="Mail" asp-action="SendSelected" class="sel-send" id="sel-form">
+        <input type="hidden" name="ids" id="sel-ids" />
+        <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+        <input type="email" name="to" required maxlength="254" placeholder="Receiver's email address" autocomplete="off" />
+        <button type="submit" class="btn btn-orange">Send by email</button>
+    </form>
+    <a class="btn btn-light" id="sel-open" href="#" target="_blank" title="Opens the selected certificates together, with Print and Download PDF">Open / PDF</a>
+</div>
+
 @section Scripts {
 <script>
+    // ---- Selecting certificates (kept in this browser tab while paging and filtering) ----
+    (function () {
+        var KEY = 'certificates.selected';
+        var MAX = @MailQueue.MaxCertificatesPerEmail;
+        function load() { try { return JSON.parse(sessionStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
+        function save(s) { try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
+        var selected = load(); // id -> certificate number
+
+        @if (TempData["ClearSelection"] is true)
+        {
+            <text>selected = {}; save(selected);</text>
+        }
+
+        var boxes = Array.prototype.slice.call(document.querySelectorAll('input.sel'));
+        var pageBox = document.getElementById('select-page');
+        var bar = document.getElementById('sel-bar');
+
+        function refresh() {
+            var ids = Object.keys(selected);
+            boxes.forEach(function (b) { b.checked = !!selected[b.value]; b.closest('tr').classList.toggle('row-selected', b.checked); });
+            pageBox.checked = boxes.length > 0 && boxes.every(function (b) { return b.checked; });
+            pageBox.indeterminate = !pageBox.checked && boxes.some(function (b) { return b.checked; });
+            bar.hidden = ids.length === 0;
+            document.body.classList.toggle('has-sel-bar', ids.length > 0);
+            document.getElementById('sel-count').textContent = ids.length;
+            var numbers = ids.map(function (id) { return selected[id]; }).sort();
+            document.getElementById('sel-list').textContent = numbers.length <= 4 ? numbers.join(', ') : numbers.slice(0, 3).join(', ') + ' … ' + numbers[numbers.length - 1];
+            document.getElementById('sel-ids').value = ids.join(',');
+            var open = document.getElementById('sel-open');
+            open.href = '@Url.Action("PrintSelected")?ids=' + ids.slice(0, 200).join(',');
+            open.classList.toggle('disabled', ids.length > 200);
+            open.title = ids.length > 200 ? 'Open / PDF works for up to 200 at a time' : 'Opens the selected certificates together, with Print and Download PDF';
+            banner();
+        }
+
+        // "Select all N matching": after ticking the whole page, offer every valid certificate that matches the filters.
+        var MATCHING = @Model.MatchingValid;
+        var sa = document.getElementById('select-all-banner');
+        function banner() {
+            var count = Object.keys(selected).length;
+            if (count >= MATCHING && MATCHING > boxes.length) {
+                sa.hidden = false;
+                document.getElementById('sa-text').textContent = 'All ' + MATCHING + ' matching certificates are selected.';
+                document.getElementById('sa-action').textContent = 'Clear selection';
+                sa.dataset.mode = 'clear';
+            } else if (pageBox.checked && MATCHING > boxes.length) {
+                sa.hidden = false;
+                document.getElementById('sa-text').textContent = 'All ' + boxes.length + ' valid certificates on this page are selected.';
+                document.getElementById('sa-action').textContent = 'Select all ' + MATCHING + ' matching certificates';
+                sa.dataset.mode = 'all';
+            } else sa.hidden = true;
+        }
+        document.getElementById('sa-action').addEventListener('click', async function (e) {
+            e.preventDefault();
+            if (sa.dataset.mode === 'clear') { selected = {}; save(selected); refresh(); return; }
+            var link = this;
+            link.textContent = 'Selecting…';
+            try {
+                var data = await (await fetch(sa.dataset.url, { headers: { 'Accept': 'application/json' } })).json();
+                if (data.tooMany) {
+                    alert('More than ' + data.max + ' certificates match. One email can hold at most ' + data.max + ': narrow the filters (for example by date or Excel import).');
+                    banner(); return;
+                }
+                data.items.forEach(function (it) { selected[it[0]] = it[1]; });
+                save(selected); refresh();
+            } catch (err) {
+                alert('Could not select them: ' + err);
+                banner();
+            }
+        });
+
+        boxes.forEach(function (b) {
+            b.addEventListener('change', function () {
+                if (b.checked) {
+                    if (Object.keys(selected).length >= MAX) { b.checked = false; alert('One email can hold at most ' + MAX + ' certificates.'); return; }
+                    selected[b.value] = b.dataset.number;
+                } else delete selected[b.value];
+                save(selected); refresh();
+            });
+        });
+        pageBox.addEventListener('change', function () {
+            boxes.forEach(function (b) { if (pageBox.checked) selected[b.value] = b.dataset.number; else delete selected[b.value]; });
+            save(selected); refresh();
+        });
+        document.getElementById('sel-clear').addEventListener('click', function (e) { e.preventDefault(); selected = {}; save(selected); refresh(); });
+        document.getElementById('sel-form').addEventListener('submit', function (e) {
+            if (Object.keys(selected).length === 0) { e.preventDefault(); return; }
+            this.querySelector('button').disabled = true;
+        });
+        refresh();
+    })();
+
     // Quick date ranges fill From / To (school dates) and apply the filters.
     document.querySelectorAll('[data-range]').forEach(function (a) {
         a.addEventListener('click', function (e) {

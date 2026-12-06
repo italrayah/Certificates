@@ -62,6 +62,9 @@ public sealed class CertificateListViewModel
     public int StatToday { get; set; }
     public int StatMonth { get; set; }
     public int StatCancelled { get; set; }
+
+    /// <summary>Valid (not cancelled) certificates matching the filters, for "Select all N matching".</summary>
+    public int MatchingValid { get; set; }
 }
 
 public sealed record SheetViewModel(Certificate Certificate, string QrSvg, string VerifyUrl);
