@@ -29,6 +29,7 @@
             <a class="@(page == "new" ? "active" : "")" href="@Url.Action("Create", "Certificates")">New certificate</a>
             <a class="@(page == "import" ? "active" : "")" href="@Url.Action("Index", "Import")">Excel import</a>
             <a class="@(page == "list" ? "active" : "")" href="@Url.Action("Index", "Certificates")">History</a>
+            <a class="@(page == "mail" ? "active" : "")" href="@Url.Action("Index", "Mail")">Emails</a>
             @if (isAdmin)
             {
                 <span class="nav-sep" aria-hidden="true"></span>
@@ -58,6 +59,10 @@
     @if (TempData["Success"] is string ok)
     {
         <div class="alert alert-ok">@ok</div>
+    }
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-bad">@err</div>
     }
     @RenderBody()
 </main>

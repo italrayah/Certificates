@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Certificates.Web.Controllers;
 
-public sealed class CertificatesController(CertificatesDbContext db, CertificateService certificates) : Controller
+public sealed class CertificatesController(CertificatesDbContext db, CertificateService certificates, Microsoft.Extensions.Options.IOptions<Certificates.Web.Services.Mail.MailOptions> mail) : Controller
 {
     private const int PageSize = 50;
 
@@ -149,7 +149,7 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
     {
         var cert = await db.Certificates.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, ct);
         if (cert is null) return NotFound();
-        return View(nameof(Print), new PrintViewModel { Sheets = [Sheet(cert)], IsAdmin = User.IsInRole("Admin") });
+        return View(nameof(Print), new PrintViewModel { Sheets = [Sheet(cert)], IsAdmin = User.IsInRole("Admin"), MailEnabled = mail.Value.Enabled });
     }
 
     /// <summary>All certificates of one Excel import, one page each, to print in one go.</summary>
@@ -162,7 +162,7 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
             .Where(c => c.ImportBatchId == id && (includeCancelled || !c.IsRevoked))
             .OrderBy(c => c.Serial).ToListAsync(ct);
         if (certs.Count == 0) return RedirectToAction(nameof(Index), new { batchId = id });
-        return View(nameof(Print), new PrintViewModel { Sheets = certs.Select(Sheet).ToList(), Batch = batch, IsAdmin = User.IsInRole("Admin") });
+        return View(nameof(Print), new PrintViewModel { Sheets = certs.Select(Sheet).ToList(), Batch = batch, IsAdmin = User.IsInRole("Admin"), MailEnabled = mail.Value.Enabled });
     }
 
     private SheetViewModel Sheet(Certificate c)

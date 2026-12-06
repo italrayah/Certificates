@@ -128,16 +128,32 @@
 
 <div class="result-bar">
     <div>
-        <b>@Model.TotalCount</b> certificate@(Model.TotalCount == 1 ? "" : "s") @(f.IsFiltered ? "match the filters" : "in total")
-    </div>
+        <b>@Model.TotalCount</b> certificate@(Model.TotalCount == 1 ? "" : "s") @(f.IsFiltered ? "match the filters" : "in total")    </div>
     <div class="export">
         <span class="muted small">Export @(f.IsFiltered ? "these" : "all") @Model.TotalCount:</span>
         <a class="btn btn-sm btn-excel @(Model.TotalCount == 0 ? "disabled" : "")" href="@Url.Action("Export", xlsx)">
             <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12l4 5M13 12l-4 5"/></svg> Excel
         </a>
         <a class="btn btn-sm btn-light @(Model.TotalCount == 0 ? "disabled" : "")" href="@Url.Action("Export", csv)">CSV</a>
+        <button type="button" class="btn btn-sm btn-light @(Model.TotalCount == 0 ? "disabled" : "")"
+                onclick="document.getElementById('send-filtered').hidden = !document.getElementById('send-filtered').hidden">Email all</button>
     </div>
 </div>
+
+<form method="post" asp-controller="Mail" asp-action="SendFiltered" id="send-filtered" class="history-filters" hidden>
+    @foreach (var kv in f.ToRouteValues())
+    {
+        <input type="hidden" name="@kv.Key" value="@kv.Value" />
+    }
+    <div>
+        <b>Send @(f.IsFiltered ? "these" : "all") certificates by email to one address</b>
+        <div class="muted small">One email from the no-reply address with a button to view and download them (cancelled ones are left out).</div>
+    </div>
+    <div class="mail-row" style="display:flex;gap:8px">
+        <input type="email" name="to" required maxlength="254" placeholder="Email address" autocomplete="off" style="flex:1" />
+        <button type="submit" class="btn">Send</button>
+    </div>
+</form>
 
 <div class="table-wrap">
     <table>

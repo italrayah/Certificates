@@ -5,6 +5,15 @@
   "Certificates": {
     "PublicBaseUrl": "https://certificates.example.qa"
   },
+  "Mail": {
+    "Mode": "Graph",
+    "Sender": "noreply@alrayahdrivingschool.qa",
+    "DisplayName": "Al Rayah Driving School",
+    "TenantId": "CHANGE-ME",
+    "ClientId": "CHANGE-ME",
+    "ClientSecret": "CHANGE-ME",
+    "ContactText": ""
+  },
   "Seed": {
     "AdminUserName": "admin",
     "AdminDisplayName": "Administrator",

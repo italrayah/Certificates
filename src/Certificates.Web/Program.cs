@@ -23,6 +23,24 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CertificateService>();
 builder.Services.AddScoped<AccountService>();
 
+// Certificate emails from the no-reply mailbox, sent in the background (same Microsoft 365 setup as the complaints
+// portal). "Graph" sends for real, "Folder" saves .html files (laptop testing), "Off" refuses to send.
+builder.Services.Configure<Certificates.Web.Services.Mail.MailOptions>(config.GetSection(Certificates.Web.Services.Mail.MailOptions.Section));
+var mailMode = config["Mail:Mode"] ?? "Off";
+if (mailMode.Equals("Graph", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddHttpClient(Certificates.Web.Services.Mail.GraphMailSender.HttpClientName, http => http.Timeout = TimeSpan.FromSeconds(30));
+    builder.Services.AddSingleton<Certificates.Web.Services.Mail.IMailSender, Certificates.Web.Services.Mail.GraphMailSender>();
+}
+else if (mailMode.Equals("Folder", StringComparison.OrdinalIgnoreCase))
+    builder.Services.AddSingleton<Certificates.Web.Services.Mail.IMailSender, Certificates.Web.Services.Mail.FolderMailSender>();
+else
+    builder.Services.AddSingleton<Certificates.Web.Services.Mail.IMailSender, Certificates.Web.Services.Mail.DisabledMailSender>();
+builder.Services.AddScoped<Certificates.Web.Services.Mail.MailQueue>();
+builder.Services.AddScoped<Certificates.Web.Services.Mail.MailProcessor>();
+if (!mailMode.Equals("Off", StringComparison.OrdinalIgnoreCase))
+    builder.Services.AddHostedService<Certificates.Web.Services.Mail.MailWorker>();
+
 builder.Services.AddControllersWithViews(o => o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

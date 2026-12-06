@@ -11,6 +11,21 @@
 .toolbar-alert { max-width: 1100px; margin: 12px auto 0; }
 .revoke { max-width: 1100px; margin: 0 auto 32px; }
 
+/* "Send by email" box above the certificate (staff only, never printed) */
+.mail-box { max-width: 1100px; margin: 14px auto 0; padding: 16px 20px; }
+.mail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.mail-icon {
+    flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #ff9a4d, var(--orange));
+}
+.mail-icon svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mail-row { display: flex; gap: 8px; align-items: center; }
+.mail-row input[type=email] { flex: 1; min-width: 200px; }
+.mail-row input[type=file] { flex: 1; min-width: 200px; padding: 6px; }
+.mail-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.mail-option { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fffaf6; }
+@media (max-width: 800px) { .mail-options { grid-template-columns: 1fr; } }
+
 .sheet-wrap { padding: 16px; overflow: hidden; }
 .sheet-wrap + .sheet-wrap { padding-top: 0; }
 .sheet {

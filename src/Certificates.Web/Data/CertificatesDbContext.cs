@@ -11,6 +11,8 @@ public sealed class CertificatesDbContext(DbContextOptions<CertificatesDbContext
     public DbSet<Certificate> Certificates => Set<Certificate>();
     public DbSet<NumberCounter> NumberCounters => Set<NumberCounter>();
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
+    public DbSet<MailOut> MailOuts => Set<MailOut>();
+    public DbSet<MailOutItem> MailOutItems => Set<MailOutItem>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -60,6 +62,28 @@ public sealed class CertificatesDbContext(DbContextOptions<CertificatesDbContext
             e.Property(x => x.CreatedUtc).HasDefaultValueSql("SYSUTCDATETIME()");
             e.HasOne(x => x.CertificateType).WithMany().HasForeignKey(x => x.CertificateTypeId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<MailOut>(e =>
+        {
+            e.Property(x => x.Token).HasMaxLength(40).IsUnicode(false).IsRequired();
+            e.Property(x => x.ToAddress).HasMaxLength(254).IsRequired();
+            e.Property(x => x.LinkBaseUrl).HasMaxLength(300).IsRequired();
+            e.Property(x => x.LastError).HasMaxLength(500);
+            e.Property(x => x.CreatedUtc).HasDefaultValueSql("SYSUTCDATETIME()");
+            e.HasIndex(x => x.Token).IsUnique();
+            e.HasIndex(x => new { x.Status, x.NextAttemptUtc });
+            e.HasIndex(x => x.ImportBatchId);
+            e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ImportBatch>().WithMany().HasForeignKey(x => x.ImportBatchId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.Items).WithOne().HasForeignKey(x => x.MailOutId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<MailOutItem>(e =>
+        {
+            e.HasKey(x => new { x.MailOutId, x.CertificateId });
+            e.HasIndex(x => x.CertificateId);
+            e.HasOne(x => x.Certificate).WithMany().HasForeignKey(x => x.CertificateId).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<NumberCounter>(e =>

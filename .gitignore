@@ -486,3 +486,6 @@ $RECYCLE.BIN/
 **/appsettings.*.local.json
 *.local.txt
 
+
+# Test emails saved on the laptop (Mail:Mode = Folder)
+**/App_Data/

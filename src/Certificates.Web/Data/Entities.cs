@@ -73,6 +73,57 @@ public sealed class ImportBatch
     public AppUser? CreatedBy { get; set; }
 }
 
+public enum MailStatus
+{
+    /// <summary>Waiting for the background sender (also used while waiting to retry).</summary>
+    Queued = 0,
+    Sending = 1,
+    Sent = 2,
+    /// <summary>Gave up after several tries; staff can press Retry.</summary>
+    Failed = 3,
+    /// <summary>Test mode on a laptop: saved as a file, not sent.</summary>
+    Saved = 4,
+}
+
+/// <summary>
+/// One email to one address, covering one or more certificates (a whole batch can go to one company address).
+/// The email holds a link with <see cref="Token"/>; the recipient opens it to view and download the certificates.
+/// </summary>
+public sealed class MailOut
+{
+    public int Id { get; set; }
+    public string Token { get; set; } = "";
+    public string ToAddress { get; set; } = "";
+    public int CertificateCount { get; set; }
+
+    /// <summary>Portal address the link in the email starts with (PublicBaseUrl, or the address staff used).</summary>
+    public string LinkBaseUrl { get; set; } = "";
+
+    public int? ImportBatchId { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public int CreatedByUserId { get; set; }
+    public AppUser? CreatedBy { get; set; }
+
+    public MailStatus Status { get; set; }
+    public int Attempts { get; set; }
+    public DateTime? NextAttemptUtc { get; set; }
+    public DateTime? SentUtc { get; set; }
+    public string? LastError { get; set; }
+
+    /// <summary>Times the recipient opened the link (and when last), so staff can see it arrived.</summary>
+    public int OpenCount { get; set; }
+    public DateTime? LastOpenedUtc { get; set; }
+
+    public List<MailOutItem> Items { get; set; } = [];
+}
+
+public sealed class MailOutItem
+{
+    public int MailOutId { get; set; }
+    public int CertificateId { get; set; }
+    public Certificate? Certificate { get; set; }
+}
+
 /// <summary>Next serial number to hand out. One row per counter (only "Certificate" today).</summary>
 public sealed class NumberCounter
 {

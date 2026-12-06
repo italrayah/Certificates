@@ -1,0 +1,147 @@
+@inject CertificateService Certs
+@model MailLogViewModel
+@{
+    ViewData["Title"] = "Emails";
+    ViewData["Page"] = "mail";
+    RouteValueDictionary PageLink(int p) => new() { ["status"] = Model.Status, ["batchId"] = Model.BatchId, ["page"] = p };
+}
+<div class="page-head">
+    <div>
+        <h1>Emails</h1>
+        <div class="muted">Every certificate email, newest first. They are sent one by one in the background (about 25 a minute).</div>
+    </div>
+</div>
+
+@if (!Model.Enabled)
+{
+    <div class="alert alert-warn">Email is turned off on this portal. The server admin sets it up in <b>appsettings.Production.json</b> (section "Mail").</div>
+}
+else if (Model.TestMode)
+{
+    <div class="alert alert-warn">Test mode: emails are <b>saved as files</b> on this computer, not sent (Mail:Mode is "Folder").</div>
+}
+
+<div class="stats">
+    <a class="stat" href="@Url.Action("Index", new { status = "waiting" })" style="text-decoration:none">
+        <span class="stat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+        <div><span>Waiting to send</span><b>@Model.Waiting</b></div>
+    </a>
+    <a class="stat" href="@Url.Action("Index", new { status = "sent" })" style="text-decoration:none">
+        <span class="stat-icon"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span>
+        <div><span>@(Model.TestMode ? "Sent / saved" : "Sent")</span><b>@Model.Sent</b></div>
+    </a>
+    <a class="stat stat-muted" href="@Url.Action("Index", new { status = "failed" })" style="text-decoration:none">
+        <span class="stat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></span>
+        <div><span>Failed</span><b>@Model.Failed</b></div>
+    </a>
+</div>
+
+<div class="result-bar">
+    <div>
+        <b>@Model.TotalCount</b> email@(Model.TotalCount == 1 ? "" : "s")
+        @if (Model.Status is not null || Model.BatchId is not null)
+        {
+            <span class="muted small">
+                @(Model.BatchId is not null ? $"for Excel import #{Model.BatchId}" : "") @(Model.Status is not null ? $"({Model.Status})" : "")
+                · <a href="@Url.Action("Index")">show all</a>
+            </span>
+        }
+    </div>
+    @if (Model.Failed > 0)
+    {
+        <form method="post" asp-action="RetryFailed">
+            <button class="btn btn-sm btn-light" type="submit">Retry all failed (@Model.Failed)</button>
+        </form>
+    }
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Queued</th><th>To</th><th>Certificates</th><th>Status</th><th>Opened</th><th>By</th><th></th></tr></thead>
+        <tbody>
+        @if (Model.Items.Count == 0)
+        {
+            <tr><td colspan="7" class="empty">
+                <div class="empty-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+                <b>No emails yet</b>
+                <div class="muted small">Open a certificate or an Excel import and use <b>Send by email</b>.</div>
+            </td></tr>
+        }
+        @foreach (var m in Model.Items)
+        {
+            <tr>
+                <td class="small" style="white-space:nowrap">@CertificateHistory.FormatDateTime(CertificateHistory.ToLocal(m.CreatedUtc, Certs.Zone))</td>
+                <td><b>@m.ToAddress</b></td>
+                <td>
+                    @m.CertificateCount
+                    @if (m.ImportBatchId is { } b)
+                    {
+                        <a class="badge badge-src" href="@Url.Action("Index", "Certificates", new { BatchId = b })">Excel #@b</a>
+                    }
+                </td>
+                <td>
+                    @switch (m.Status)
+                    {
+                        case MailStatus.Sent: <span class="badge badge-ok">Sent</span> break;
+                        case MailStatus.Saved: <span class="badge badge-ok">Saved (test)</span> break;
+                        case MailStatus.Failed: <span class="badge badge-bad">Failed</span> break;
+                        case MailStatus.Sending: <span class="badge badge-admin">Sending…</span> break;
+                        default: <span class="badge badge-admin">Waiting</span> break;
+                    }
+                    @if (m.SentUtc is { } s)
+                    {
+                        <div class="small muted">@CertificateHistory.FormatDateTime(CertificateHistory.ToLocal(s, Certs.Zone))</div>
+                    }
+                    @if (m.LastError is not null && m.Status != MailStatus.Sent)
+                    {
+                        <div class="small text-danger">@m.LastError@(m.Status == MailStatus.Queued && m.Attempts > 0 ? $" (try {m.Attempts + 1} soon)" : "")</div>
+                    }
+                </td>
+                <td class="small">
+                    @if (m.OpenCount > 0)
+                    {
+                        <span class="badge badge-ok">@m.OpenCount×</span>
+                        <div class="muted">last @CertificateHistory.FormatDateTime(CertificateHistory.ToLocal(m.LastOpenedUtc!.Value, Certs.Zone))</div>
+                    }
+                    else
+                    {
+                        <span class="muted">not yet</span>
+                    }
+                </td>
+                <td class="small">@m.CreatedBy?.DisplayName</td>
+                <td style="white-space:nowrap">
+                    <a class="btn btn-light btn-sm" href="@MailQueue.Link(m)" target="_blank" title="The page the recipient sees">Open link</a>
+                    @if (m.Status == MailStatus.Failed)
+                    {
+                        <form method="post" asp-action="Retry" asp-route-id="@m.Id" style="display:inline">
+                            <button class="btn btn-sm" type="submit">Retry</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.PageCount > 1)
+{
+    <div class="pager">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-light btn-sm" href="@Url.Action("Index", PageLink(Model.Page - 1))">‹ Previous</a>
+        }
+        <span class="muted small">Page @Model.Page of @Model.PageCount</span>
+        @if (Model.Page < Model.PageCount)
+        {
+            <a class="btn btn-light btn-sm" href="@Url.Action("Index", PageLink(Model.Page + 1))">Next ›</a>
+        }
+    </div>
+}
+
+@section Scripts {
+    @if (Model.Waiting > 0)
+    {
+        <script>setTimeout(function () { location.reload(); }, 10000); // follow progress while emails are going out</script>
+    }
+}

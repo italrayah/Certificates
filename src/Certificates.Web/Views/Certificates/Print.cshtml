@@ -3,16 +3,24 @@
     Layout = null;
     var single = Model.Single;
     var batch = Model.Batch;
-    var title = single is not null ? $"{single.Number} · {single.PersonName}" : $"Import #{batch!.Id} · {Model.Sheets.Count} certificates";
+    var isPublic = Model.IsPublic;
+    var title = isPublic ? (Model.Heading ?? "Certificate")
+        : single is not null ? $"{single.Number} · {single.PersonName}" : $"Import #{batch!.Id} · {Model.Sheets.Count} certificates";
     // File name for "Download PDF", without characters Windows doesn't allow.
-    var pdfName = single is not null ? $"{single.Number} - {single.PersonName}.pdf" : $"Certificates {batch!.FirstNumber}-{batch.LastNumber}.pdf";
+    var pdfName = isPublic ? (Model.PdfFileName ?? "certificate.pdf")
+        : single is not null ? $"{single.Number} - {single.PersonName}.pdf" : $"Certificates {batch!.FirstNumber}-{batch.LastNumber}.pdf";
     pdfName = string.Concat(pdfName.Split(System.IO.Path.GetInvalidFileNameChars()));
+    var showMail = !isPublic && Model.MailEnabled && (single is { IsRevoked: false } || batch is not null);
 }
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    @if (isPublic)
+    {
+        <meta name="robots" content="noindex, nofollow" />
+    }
     <title>@title</title>
     <link rel="icon" href="~/images/logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -26,18 +34,34 @@
 
 <div class="toolbar no-print">
     <div class="toolbar-left">
-        <a class="btn btn-light btn-sm" href="@Url.Action("Index")">‹ Certificate history</a>
-        @if (single is not null)
+        @if (isPublic)
         {
-            <a class="btn btn-light btn-sm" href="@Url.Action("Create", new { typeId = single.CertificateTypeId })">+ New certificate</a>
+            @if (Model.BackUrl is not null)
+            {
+                <a class="btn btn-light btn-sm" href="@Model.BackUrl">‹ All certificates</a>
+            }
+            <img src="~/images/logo.png" alt="" style="height:34px" />
+            <b>Al Rayah Driving School</b>
         }
         else
         {
-            <a class="btn btn-light btn-sm" href="@Url.Action("Index", "Import")">‹ Excel import</a>
+            <a class="btn btn-light btn-sm" href="@Url.Action("Index")">‹ Certificate history</a>
+            @if (single is not null)
+            {
+                <a class="btn btn-light btn-sm" href="@Url.Action("Create", new { typeId = single.CertificateTypeId })">+ New certificate</a>
+            }
+            else
+            {
+                <a class="btn btn-light btn-sm" href="@Url.Action("Index", "Import")">‹ Excel import</a>
+            }
         }
     </div>
     <div class="toolbar-mid">
-        @if (single is not null)
+        @if (isPublic)
+        {
+            <b>@Model.Heading</b>
+        }
+        else if (single is not null)
         {
             <b>@single.Number</b>
             @if (single.IsRevoked)
@@ -63,9 +87,13 @@
     </div>
 </div>
 
-@if (TempData["Success"] is string ok)
+@if (!isPublic && TempData["Success"] is string ok)
 {
     <div class="alert alert-ok no-print toolbar-alert">@ok</div>
+}
+@if (!isPublic && TempData["Error"] is string err)
+{
+    <div class="alert alert-bad no-print toolbar-alert">@err</div>
 }
 @if (single?.IsRevoked == true)
 {
@@ -76,12 +104,61 @@
     </div>
 }
 
-@foreach (var sheet in Model.Sheets)
+@if (showMail)
 {
-    <partial name="_Sheet" model="sheet" />
+    <div class="card no-print mail-box">
+        <div class="mail-head">
+            <span class="mail-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+            <div>
+                <b>Send by email</b>
+                <div class="muted small">From the no-reply address. The email has a button to view and download @(single is not null ? "the certificate" : "the certificates").</div>
+            </div>
+            <a class="small" href="@Url.Action("Index", "Mail", batch is not null ? new { batchId = batch.Id } : null)" style="margin-left:auto">Emails sent ›</a>
+        </div>
+        @if (single is not null)
+        {
+            <form method="post" asp-controller="Mail" asp-action="SendOne" class="mail-row">
+                <input type="hidden" name="certificateId" value="@single.Id" />
+                <input type="email" name="to" required maxlength="254" placeholder="Email address" autocomplete="off" />
+                <button type="submit" class="btn btn-sm">Send</button>
+            </form>
+        }
+        else
+        {
+            <div class="mail-options">
+                <form method="post" asp-controller="Mail" asp-action="SendBatch" class="mail-option">
+                    <b>All @Model.Sheets.Count to one address</b>
+                    <span class="muted small">One email with all the certificates, e.g. to the company.</span>
+                    <input type="hidden" name="batchId" value="@batch!.Id" />
+                    <div class="mail-row">
+                        <input type="email" name="to" required maxlength="254" placeholder="Email address" autocomplete="off" />
+                        <button type="submit" class="btn btn-sm">Send</button>
+                    </div>
+                </form>
+                <form method="post" asp-controller="Mail" asp-action="UploadEmails" enctype="multipart/form-data" class="mail-option">
+                    <b>Each to its own address</b>
+                    <span class="muted small">
+                        <a href="@Url.Action("EmailSheetTemplate", "Mail", new { batchId = batch!.Id })">Download the email sheet</a>
+                        (already lists these certificates), type the emails, then upload it. Same address on several rows = one email.
+                    </span>
+                    <input type="hidden" name="batchId" value="@batch!.Id" />
+                    <div class="mail-row">
+                        <input type="file" name="file" required accept=".xlsx" />
+                        <button type="submit" class="btn btn-sm">Check sheet</button>
+                    </div>
+                </form>
+            </div>
+        }
+    </div>
 }
 
-@if (single is not null && Model.IsAdmin && !single.IsRevoked)
+@foreach (var sheet in Model.Sheets)
+{
+    @* full path: this view is also used by the email link page (PublicController) *@
+    <partial name="~/Views/Certificates/_Sheet.cshtml" model="sheet" />
+}
+
+@if (!isPublic && single is not null && Model.IsAdmin && !single.IsRevoked)
 {
     <form method="post" asp-action="Revoke" asp-route-id="@single.Id" class="card no-print revoke"
           onsubmit="return confirm('Cancel certificate @single.Number? Its QR code will then show it as cancelled. This cannot be undone.');">
@@ -126,7 +203,6 @@
     })();
 </script>
 <script src="https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="~/js/certificate-pdf.js" asp-append-version="true"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="~/js/certificate-pdf.js" asp-append-version="true"></script>
 </body>
 </html>

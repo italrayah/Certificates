@@ -72,7 +72,51 @@ public sealed class PrintViewModel
     public required List<SheetViewModel> Sheets { get; init; }
     public ImportBatch? Batch { get; init; }
     public bool IsAdmin { get; init; }
-    public Certificate? Single => Batch is null ? Sheets[0].Certificate : null;
+    public Certificate? Single => Batch is null && !IsPublic ? Sheets[0].Certificate : null;
+
+    /// <summary>Opened from an email link (no login): no staff buttons.</summary>
+    public bool IsPublic { get; init; }
+    public string? Heading { get; init; }
+    public string? PdfFileName { get; init; }
+    public string? BackUrl { get; init; }
+
+    /// <summary>Email is set up, so the "Send by email" boxes are shown to staff.</summary>
+    public bool MailEnabled { get; init; }
+}
+
+public sealed class RecipientListViewModel
+{
+    public required string Token { get; init; }
+    public required List<Certificate> Certificates { get; init; }
+    public int PartSize { get; init; }
+    public int PartCount => Math.Max(1, (int)Math.Ceiling(Certificates.Count / (double)PartSize));
+}
+
+public sealed class MailLogViewModel
+{
+    public List<MailOut> Items { get; set; } = [];
+    public string? Status { get; set; }
+    public int? BatchId { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public int TotalCount { get; set; }
+    public int PageCount => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+    public int Waiting { get; set; }
+    public int Sent { get; set; }
+    public int Failed { get; set; }
+    public bool Enabled { get; set; }
+    public bool TestMode { get; set; }
+}
+
+public sealed class EmailPreviewViewModel
+{
+    public required ImportBatch Batch { get; init; }
+    public required List<Certificates.Web.Services.Mail.EmailSheetRow> Rows { get; init; }
+    public required List<Certificates.Web.Services.Mail.MailRequest> Requests { get; init; }
+    public string RowsJson { get; init; } = "[]";
+    public string? Error { get; set; }
+    public int ValidCount => Rows.Count(r => r.IsValid);
+    public int SkippedCount => Rows.Count(r => !r.IsValid);
 }
 
 public sealed class ImportIndexViewModel
