@@ -28,7 +28,7 @@
         <nav class="nav">
             <a class="@(page == "new" ? "active" : "")" href="@Url.Action("Create", "Certificates")">New certificate</a>
             <a class="@(page == "import" ? "active" : "")" href="@Url.Action("Index", "Import")">Excel import</a>
-            <a class="@(page == "list" ? "active" : "")" href="@Url.Action("Index", "Certificates")">Issued</a>
+            <a class="@(page == "list" ? "active" : "")" href="@Url.Action("Index", "Certificates")">History</a>
             @if (isAdmin)
             {
                 <span class="nav-sep" aria-hidden="true"></span>

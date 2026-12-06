@@ -22,7 +22,7 @@
 
 <div class="toolbar no-print">
     <div class="toolbar-left">
-        <a class="btn btn-light btn-sm" href="@Url.Action("Index")">‹ Issued certificates</a>
+        <a class="btn btn-light btn-sm" href="@Url.Action("Index")">‹ Certificate history</a>
         @if (single is not null)
         {
             <a class="btn btn-light btn-sm" href="@Url.Action("Create", new { typeId = single.CertificateTypeId })">+ New certificate</a>

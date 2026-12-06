@@ -1,12 +1,16 @@
 @model CertificateListViewModel
 @{
-    ViewData["Title"] = "Issued certificates";
+    ViewData["Title"] = "Certificate history";
     ViewData["Page"] = "list";
+    var f = Model.Filter;
+    var xlsx = f.ToRouteValues(); xlsx["format"] = "xlsx";
+    var csv = f.ToRouteValues(); csv["format"] = "csv";
+    RouteValueDictionary PageLink(int p) { var r = f.ToRouteValues(); r["page"] = p; return r; }
 }
 <div class="page-head">
     <div>
-        <h1>Issued certificates</h1>
-        <div class="muted">@Model.TotalCount certificate@(Model.TotalCount == 1 ? "" : "s")</div>
+        <h1>Certificate history</h1>
+        <div class="muted">Every certificate ever issued, newest first. Filter it, then export what you see.</div>
     </div>
     <div class="actions" style="margin:0">
         <a class="btn btn-light" href="@Url.Action("Index", "Import")">Excel import</a>
@@ -33,35 +37,112 @@
     </div>
 </div>
 
-@if (Model.BatchId is not null)
+@if (f.BatchId is not null)
 {
     <div class="alert alert-warn">
-        Showing only Excel import #@Model.BatchId.
-        <a href="@Url.Action("PrintBatch", new { id = Model.BatchId })">Print all</a> ·
+        Showing only Excel import #@f.BatchId.
+        <a href="@Url.Action("PrintBatch", new { id = f.BatchId })">Print all</a> ·
         <a href="@Url.Action("Index")">Show all certificates</a>
     </div>
 }
 
-<form method="get" class="filters">
-    @if (Model.BatchId is not null)
+<form method="get" class="history-filters" asp-action="Index">
+    @if (f.BatchId is not null)
     {
-        <input type="hidden" name="batchId" value="@Model.BatchId" />
+        <input type="hidden" name="BatchId" value="@f.BatchId" />
     }
-    <input type="search" name="q" value="@Model.Q" placeholder="Search by number, name or QID" />
-    <select name="typeId">
-        <option value="">All certificates</option>
-        @foreach (var t in Model.Types)
+    <div class="hf-row">
+        <div class="field hf-search">
+            <label for="Q">Search</label>
+            <input type="search" id="Q" name="Q" value="@f.Q" placeholder="Number, name, QID or nationality" />
+        </div>
+        <div class="field">
+            <label for="TypeId">Certificate</label>
+            <select id="TypeId" name="TypeId">
+                <option value="">All certificates</option>
+                @foreach (var t in Model.Types)
+                {
+                    <option value="@t.Id" selected="@(f.TypeId == t.Id)">@t.NameEn</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="Status">Status</label>
+            <select id="Status" name="Status">
+                <option value="">Valid and cancelled</option>
+                <option value="valid" selected="@(f.Status == "valid")">Valid only</option>
+                <option value="cancelled" selected="@(f.Status == "cancelled")">Cancelled only</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="UserId">Issued by</label>
+            <select id="UserId" name="UserId">
+                <option value="">Anyone</option>
+                @foreach (var u in Model.Users)
+                {
+                    <option value="@u.Id" selected="@(f.UserId == u.Id)">@u.DisplayName</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="hf-row">
+        <div class="field">
+            <label for="DateField">Date</label>
+            <select id="DateField" name="DateField">
+                <option value="">Issued on (when it was made)</option>
+                <option value="certificate" selected="@f.ByCertificateDate">Certificate date (printed)</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="From">From</label>
+            <input type="date" id="From" name="From" value="@f.From?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="field">
+            <label for="To">To</label>
+            <input type="date" id="To" name="To" value="@f.To?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="field">
+            <label for="Source">Made from</label>
+            <select id="Source" name="Source">
+                <option value="">Anywhere</option>
+                <option value="single" selected="@(f.Source == "single")">New certificate page</option>
+                <option value="excel" selected="@(f.Source == "excel")">Excel import</option>
+            </select>
+        </div>
+    </div>
+    <div class="hf-actions">
+        <button class="btn" type="submit">Apply filters</button>
+        @if (f.IsFiltered)
         {
-            <option value="@t.Id" selected="@(Model.TypeId == t.Id)">@t.NameEn</option>
+            <a class="btn btn-light" href="@Url.Action("Index")">Clear</a>
         }
-    </select>
-    <button class="btn btn-light" type="submit">Search</button>
+        <span class="hf-quick">
+            Quick:
+            <a href="#" data-range="today">Today</a>
+            <a href="#" data-range="week">Last 7 days</a>
+            <a href="#" data-range="month">This month</a>
+            <a href="#" data-range="year">This year</a>
+        </span>
+    </div>
 </form>
+
+<div class="result-bar">
+    <div>
+        <b>@Model.TotalCount</b> certificate@(Model.TotalCount == 1 ? "" : "s") @(f.IsFiltered ? "match the filters" : "in total")
+    </div>
+    <div class="export">
+        <span class="muted small">Export @(f.IsFiltered ? "these" : "all") @Model.TotalCount:</span>
+        <a class="btn btn-sm btn-excel @(Model.TotalCount == 0 ? "disabled" : "")" href="@Url.Action("Export", xlsx)">
+            <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12l4 5M13 12l-4 5"/></svg> Excel
+        </a>
+        <a class="btn btn-sm btn-light @(Model.TotalCount == 0 ? "disabled" : "")" href="@Url.Action("Export", csv)">CSV</a>
+    </div>
+</div>
 
 <div class="table-wrap">
     <table>
         <thead>
-            <tr><th>Number</th><th>Name</th><th>QID</th><th>Nationality</th><th>Certificate</th><th>Date</th><th>Issued by</th><th></th></tr>
+            <tr><th>Number</th><th>Name</th><th>QID</th><th>Nationality</th><th>Certificate</th><th>Certificate date</th><th>Issued</th><th></th></tr>
         </thead>
         <tbody>
         @if (Model.Items.Count == 0)
@@ -69,19 +150,48 @@
             <tr><td colspan="8" class="empty">
                 <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></div>
                 <b>No certificates found</b>
-                <div class="muted small">Issue one with <a href="@Url.Action("Create")">New certificate</a>, or many at once with <a href="@Url.Action("Index", "Import")">Excel import</a>.</div>
+                @if (f.IsFiltered)
+                {
+                    <div class="muted small">Nothing matches these filters. <a href="@Url.Action("Index")">Clear the filters</a>.</div>
+                }
+                else
+                {
+                    <div class="muted small">Issue one with <a href="@Url.Action("Create")">New certificate</a>, or many at once with <a href="@Url.Action("Index", "Import")">Excel import</a>.</div>
+                }
             </td></tr>
         }
-        @foreach (var c in Model.Items)
+        @foreach (var row in Model.Items)
         {
-            <tr>
-                <td><b>@c.Number</b>@if (c.IsRevoked) { <br /><span class="badge badge-bad">Cancelled</span> }</td>
+            var c = row.Certificate;
+            <tr class="@(c.IsRevoked ? "row-cancelled" : "")">
+                <td style="white-space:nowrap">
+                    <b>@c.Number</b><br />
+                    @if (c.IsRevoked)
+                    {
+                        <span class="badge badge-bad" title="@(row.CancelledOnLocal is { } co ? $"Cancelled {CertificateHistory.FormatDateTime(co)} by {row.CancelledBy}" : "")@(c.RevokeReason is null ? "" : $" — {c.RevokeReason}")">Cancelled</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-ok">Valid</span>
+                    }
+                </td>
                 <td>@c.PersonName</td>
                 <td>@c.QatarId</td>
                 <td>@c.Nationality</td>
                 <td>@c.CourseNameEn<span class="ar" dir="rtl">@c.CourseNameAr</span></td>
                 <td style="white-space:nowrap">@CertificateRules.FormatDate(c.IssueDate)</td>
-                <td class="small">@c.CreatedBy?.DisplayName</td>
+                <td class="small" style="white-space:nowrap">
+                    @CertificateHistory.FormatDateTime(row.IssuedOnLocal)<br />
+                    <span class="muted">by @row.IssuedBy</span><br />
+                    @if (c.ImportBatchId is { } b)
+                    {
+                        <a class="badge badge-src" href="@Url.Action("Index", new { BatchId = b })" title="@row.Source">Excel #@b</a>
+                    }
+                    else
+                    {
+                        <span class="badge">Single</span>
+                    }
+                </td>
                 <td style="white-space:nowrap"><a class="btn btn-light btn-sm" href="@Url.Action("Print", new { id = c.Id })">Open / print</a></td>
             </tr>
         }
@@ -94,12 +204,33 @@
     <div class="pager">
         @if (Model.Page > 1)
         {
-            <a class="btn btn-light btn-sm" href="@Url.Action("Index", new { q = Model.Q, typeId = Model.TypeId, batchId = Model.BatchId, page = Model.Page - 1 })">‹ Previous</a>
+            <a class="btn btn-light btn-sm" href="@Url.Action("Index", PageLink(Model.Page - 1))">‹ Previous</a>
         }
         <span class="muted small">Page @Model.Page of @Model.PageCount</span>
         @if (Model.Page < Model.PageCount)
         {
-            <a class="btn btn-light btn-sm" href="@Url.Action("Index", new { q = Model.Q, typeId = Model.TypeId, batchId = Model.BatchId, page = Model.Page + 1 })">Next ›</a>
+            <a class="btn btn-light btn-sm" href="@Url.Action("Index", PageLink(Model.Page + 1))">Next ›</a>
         }
     </div>
+}
+
+@section Scripts {
+<script>
+    // Quick date ranges fill From / To (school dates) and apply the filters.
+    document.querySelectorAll('[data-range]').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            e.preventDefault();
+            var now = new Date(), from = new Date(now), to = new Date(now);
+            switch (a.dataset.range) {
+                case 'week': from.setDate(now.getDate() - 6); break;
+                case 'month': from = new Date(now.getFullYear(), now.getMonth(), 1); break;
+                case 'year': from = new Date(now.getFullYear(), 0, 1); break;
+            }
+            function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+            document.getElementById('From').value = iso(from);
+            document.getElementById('To').value = iso(to);
+            a.closest('form').submit();
+        });
+    });
+</script>
 }

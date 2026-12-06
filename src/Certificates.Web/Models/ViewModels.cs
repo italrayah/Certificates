@@ -49,14 +49,13 @@ public sealed class IssueViewModel
 
 public sealed class CertificateListViewModel
 {
-    public string? Q { get; set; }
-    public int? TypeId { get; set; }
-    public int? BatchId { get; set; }
+    public Certificates.Web.Services.HistoryFilter Filter { get; set; } = new();
     public int Page { get; set; } = 1;
     public int TotalCount { get; set; }
     public int PageSize { get; set; }
-    public List<Certificate> Items { get; set; } = [];
+    public List<Certificates.Web.Services.HistoryRow> Items { get; set; } = [];
     public List<CertificateType> Types { get; set; } = [];
+    public List<AppUser> Users { get; set; } = [];
     public int PageCount => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
 
     public int StatTotal { get; set; }

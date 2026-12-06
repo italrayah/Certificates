@@ -11,40 +11,88 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
 {
     private const int PageSize = 50;
 
+    private const int MaxExportRows = 100_000;
+
+    /// <summary>Full history of issued certificates, with filters. Same filters drive the Excel / CSV export.</summary>
     [HttpGet]
-    public async Task<IActionResult> Index(string? q, int? typeId, int? batchId, int page = 1, CancellationToken ct = default)
+    public async Task<IActionResult> Index([FromQuery] HistoryFilter filter, int page = 1, CancellationToken ct = default)
     {
-        var query = db.Certificates.AsNoTracking().Include(c => c.CreatedBy).AsQueryable();
-        if (batchId is not null) query = query.Where(c => c.ImportBatchId == batchId);
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var term = q.Trim();
-            var digits = CertificateRules.NormalizeQatarId(term);
-            query = query.Where(c => c.Number.Contains(term) || c.PersonName.Contains(term)
-                                     || (digits.Length >= 4 && c.QatarId.Contains(digits)));
-        }
-        if (typeId is not null) query = query.Where(c => c.CertificateTypeId == typeId);
+        var zone = certificates.Zone;
+        var query = CertificateHistory.Apply(db.Certificates.AsNoTracking(), filter, zone);
 
         var total = await query.CountAsync(ct);
         page = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / (double)PageSize)));
         var items = await query.OrderByDescending(c => c.Serial).Skip((page - 1) * PageSize).Take(PageSize).ToListAsync(ct);
 
         // Summary tiles: counted on school (Qatar) days, by when the certificate was issued.
-        var zone = certificates.Zone;
-        var localNow = TimeZoneInfo.ConvertTime(DateTime.UtcNow, zone);
-        var todayUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(localNow.Date, DateTimeKind.Unspecified), zone);
-        var monthUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(new DateTime(localNow.Year, localNow.Month, 1), DateTimeKind.Unspecified), zone);
+        var localNow = CertificateHistory.ToLocal(DateTime.UtcNow, zone);
+        var todayUtc = CertificateHistory.DayStartUtc(DateOnly.FromDateTime(localNow), zone);
+        var monthUtc = CertificateHistory.DayStartUtc(new DateOnly(localNow.Year, localNow.Month, 1), zone);
         var all = db.Certificates.AsNoTracking();
 
         return View(new CertificateListViewModel
         {
-            Q = q, TypeId = typeId, BatchId = batchId, Page = page, PageSize = PageSize, TotalCount = total, Items = items,
+            Filter = filter, Page = page, PageSize = PageSize, TotalCount = total,
+            Items = await ToRowsAsync(items, ct),
             Types = await db.CertificateTypes.AsNoTracking().OrderBy(t => t.NameEn).ToListAsync(ct),
+            Users = await db.Users.AsNoTracking().OrderBy(u => u.DisplayName).ToListAsync(ct),
             StatTotal = await all.CountAsync(c => !c.IsRevoked, ct),
             StatToday = await all.CountAsync(c => !c.IsRevoked && c.CreatedUtc >= todayUtc, ct),
             StatMonth = await all.CountAsync(c => !c.IsRevoked && c.CreatedUtc >= monthUtc, ct),
             StatCancelled = await all.CountAsync(c => c.IsRevoked, ct),
         });
+    }
+
+    /// <summary>Downloads every certificate matching the filters (not just the page on screen).</summary>
+    [HttpGet]
+    public async Task<IActionResult> Export([FromQuery] HistoryFilter filter, string format = "xlsx", CancellationToken ct = default)
+    {
+        var items = await CertificateHistory.Apply(db.Certificates.AsNoTracking(), filter, certificates.Zone)
+            .OrderBy(c => c.Serial).Take(MaxExportRows).ToListAsync(ct);
+        var rows = await ToRowsAsync(items, ct);
+        string Verify(string code) => certificates.VerifyUrl(code, Request);
+
+        var stamp = CertificateHistory.ToLocal(DateTime.UtcNow, certificates.Zone).ToString("yyyy-MM-dd_HHmm");
+        if (format == "csv")
+            return File(CertificateHistory.ToCsv(rows, Verify), "text/csv; charset=utf-8", $"Certificates_{stamp}.csv");
+
+        var summary = await DescribeAsync(filter, ct);
+        return File(CertificateHistory.ToXlsx(rows, Verify, summary),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Certificates_{stamp}.xlsx");
+    }
+
+    private async Task<List<HistoryRow>> ToRowsAsync(List<Certificate> items, CancellationToken ct)
+    {
+        var zone = certificates.Zone;
+        var userIds = items.Select(c => c.CreatedByUserId).Concat(items.Where(c => c.RevokedByUserId != null).Select(c => c.RevokedByUserId!.Value)).Distinct().ToList();
+        var users = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
+        var batchIds = items.Where(c => c.ImportBatchId != null).Select(c => c.ImportBatchId!.Value).Distinct().ToList();
+        var batches = await db.ImportBatches.AsNoTracking().Where(b => batchIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id, b => b.FileName, ct);
+
+        return items.Select(c => new HistoryRow(
+            c,
+            users.GetValueOrDefault(c.CreatedByUserId, "?"),
+            CertificateHistory.ToLocal(c.CreatedUtc, zone),
+            c.ImportBatchId is { } b ? $"Excel import #{b} ({batches.GetValueOrDefault(b, "")})" : "New certificate",
+            c.RevokedByUserId is { } r ? users.GetValueOrDefault(r, "?") : null,
+            c.RevokedUtc is { } ru ? CertificateHistory.ToLocal(ru, zone) : null)).ToList();
+    }
+
+    /// <summary>Plain-English list of the filters, written into the export.</summary>
+    private async Task<string> DescribeAsync(HistoryFilter f, CancellationToken ct)
+    {
+        if (!f.IsFiltered) return "All certificates";
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(f.Q)) parts.Add($"search \"{f.Q.Trim()}\"");
+        if (f.TypeId is not null) parts.Add("certificate: " + await db.CertificateTypes.Where(t => t.Id == f.TypeId).Select(t => t.NameEn).FirstOrDefaultAsync(ct));
+        if (f.UserId is not null) parts.Add("issued by: " + await db.Users.Where(u => u.Id == f.UserId).Select(u => u.DisplayName).FirstOrDefaultAsync(ct));
+        if (f.BatchId is not null) parts.Add($"Excel import #{f.BatchId}");
+        if (f.Status is "valid" or "cancelled") parts.Add(f.Status);
+        if (f.Source is "single" or "excel") parts.Add(f.Source == "excel" ? "from Excel imports" : "from New certificate");
+        var field = f.ByCertificateDate ? "certificate date" : "issued";
+        if (f.From is not null) parts.Add($"{field} from {CertificateRules.FormatDate(f.From.Value)}");
+        if (f.To is not null) parts.Add($"{field} to {CertificateRules.FormatDate(f.To.Value)}");
+        return string.Join("; ", parts);
     }
 
     [HttpGet]
