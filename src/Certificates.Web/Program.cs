@@ -99,7 +99,19 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
-app.UseStaticFiles();
+// Static files are public (login page needs them). The app manifest gets its proper type, and the service worker
+// is always checked for updates so a new version of the portal reaches installed apps.
+var contentTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+contentTypes.Mappings[".webmanifest"] = "application/manifest+json";
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = contentTypes,
+    OnPrepareResponse = ctx =>
+    {
+        if (ctx.File.Name is "sw.js" or "manifest.webmanifest")
+            ctx.Context.Response.Headers.CacheControl = "no-cache";
+    },
+});
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();

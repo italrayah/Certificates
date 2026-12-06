@@ -11,7 +11,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@(ViewData["Title"] ?? "Certificates") · Certificates</title>
-    <link rel="icon" href="~/images/logo.png" />
+    <link rel="icon" href="~/icons/favicon-32.png" sizes="32x32" />
+    @* Installable app (PWA) *@
+    <link rel="manifest" href="~/manifest.webmanifest" />
+    <meta name="theme-color" content="#6a1a33" />
+    <link rel="apple-touch-icon" href="~/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Certificates" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" />
@@ -39,6 +45,10 @@
             }
         </nav>
         <div class="user">
+            <button type="button" class="btn btn-install" data-install-app hidden title="Install Certificates as an app on this device">
+                <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><rect x="4" y="17" width="16" height="4" rx="1"/></svg>
+                Install app
+            </button>
             <a class="user-chip" href="@Url.Action("ChangePassword", "Account")" title="Change password">
                 <span class="avatar">@initials</span>
                 <span class="user-name">@displayName</span>
@@ -66,6 +76,7 @@
     }
     @RenderBody()
 </main>
+<script src="~/js/pwa.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

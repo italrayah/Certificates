@@ -144,6 +144,12 @@ The portal sends in the background at 25 a minute (`Mail:MessagesPerMinute`), so
 about 40 minutes; staff can close the page meanwhile. A whole batch sent to **one** address is a single email.
 For the email links to work, the `/c/...` pages must be reachable from the internet, like `/verify/...`.
 
+**Installing as an app (PWA):** staff can install the portal on a PC or phone from the **Install app** button
+(top bar, or under the sign-in form), or the browser's own install icon in the address bar (Edge / Chrome; on iPhone:
+Share > Add to Home Screen). Browsers only allow this over **https** (the binding in Part B), so it works on the
+live address but not on plain http. The app keeps only styles, scripts, icons and fonts on the device; certificate
+pages always come from the server, and without a connection a "No connection" page is shown.
+
 ---
 
 ## Updating to a new version later

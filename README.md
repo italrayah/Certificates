@@ -55,6 +55,14 @@ On a laptop (`Mail:Mode` = `Folder`) emails are saved as .html files in `App_Dat
 - Admin only: **Certificate types**, **Users**, **Numbering** (set the next number, e.g. continue after old
   certificates), and **Cancel certificate** on a certificate page (its QR then shows *Cancelled*).
 
+## Installable app (PWA)
+
+`wwwroot/manifest.webmanifest` (name, icons in `wwwroot/icons`, shortcuts), `wwwroot/sw.js` (service worker) and
+`wwwroot/js/pwa.js` (registration + **Install app** button). The service worker keeps only static files (css, js,
+images, icons, fonts, PDF libraries) and never stores pages, so no certificate or student data stays on the device;
+without a connection it shows `wwwroot/offline.html`. Change `VERSION` in `sw.js` when its caching rules change.
+Installing needs https (or localhost).
+
 Certificates keep the course names they were printed with, so renaming a type never changes old certificates.
 
 ## Settings (`appsettings.json`, section `Certificates`)
