@@ -1,0 +1,143 @@
+using System.ComponentModel.DataAnnotations;
+using Certificates.Web.Data;
+
+namespace Certificates.Web.Models;
+
+public sealed class LoginViewModel
+{
+    [Required, MaxLength(100)] public string UserName { get; set; } = "";
+    [Required, MaxLength(200), DataType(DataType.Password)] public string Password { get; set; } = "";
+    public string? ReturnUrl { get; set; }
+    public string? Error { get; set; }
+}
+
+public sealed class ChangePasswordViewModel
+{
+    [Required, DataType(DataType.Password), Display(Name = "Current password")] public string CurrentPassword { get; set; } = "";
+    [Required, DataType(DataType.Password), Display(Name = "New password")] public string NewPassword { get; set; } = "";
+    [Required, DataType(DataType.Password), Display(Name = "Repeat new password"), Compare(nameof(NewPassword), ErrorMessage = "The new passwords do not match.")]
+    public string ConfirmPassword { get; set; } = "";
+}
+
+public sealed class IssueViewModel
+{
+    [Required(ErrorMessage = "Choose the certificate."), Display(Name = "Certificate")]
+    public int? CertificateTypeId { get; set; }
+
+    [Required(ErrorMessage = "Enter the name."), MaxLength(150), Display(Name = "Name")]
+    public string PersonName { get; set; } = "";
+
+    [Required(ErrorMessage = "Enter the QID."), MaxLength(20), Display(Name = "QID")]
+    public string QatarId { get; set; } = "";
+
+    [Required(ErrorMessage = "Enter the nationality."), MaxLength(100), Display(Name = "Nationality")]
+    public string Nationality { get; set; } = "";
+
+    /// <summary>Ticked after the warning that this QID already has the same certificate.</summary>
+    public bool ConfirmDuplicate { get; set; }
+
+    public List<CertificateType> Types { get; set; } = [];
+    public List<Certificate> Existing { get; set; } = [];
+    public string NextNumber { get; set; } = "";
+    public string IssueDateText { get; set; } = "";
+    public List<string> NationalitySuggestions { get; set; } = [];
+}
+
+public sealed class CertificateListViewModel
+{
+    public string? Q { get; set; }
+    public int? TypeId { get; set; }
+    public int? BatchId { get; set; }
+    public int Page { get; set; } = 1;
+    public int TotalCount { get; set; }
+    public int PageSize { get; set; }
+    public List<Certificate> Items { get; set; } = [];
+    public List<CertificateType> Types { get; set; } = [];
+    public int PageCount => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+}
+
+public sealed record SheetViewModel(Certificate Certificate, string QrSvg, string VerifyUrl);
+
+/// <summary>One certificate (Print) or a whole Excel batch (PrintBatch), one A4 page each.</summary>
+public sealed class PrintViewModel
+{
+    public required List<SheetViewModel> Sheets { get; init; }
+    public ImportBatch? Batch { get; init; }
+    public bool IsAdmin { get; init; }
+    public Certificate? Single => Batch is null ? Sheets[0].Certificate : null;
+}
+
+public sealed class ImportIndexViewModel
+{
+    public int? CertificateTypeId { get; set; }
+    public string? Error { get; set; }
+    public List<CertificateType> Types { get; set; } = [];
+    public List<ImportBatch> Batches { get; set; } = [];
+}
+
+public sealed class ImportPreviewViewModel
+{
+    public required CertificateType Type { get; init; }
+    public required string FileName { get; init; }
+    public required List<Certificates.Web.Services.ImportRow> Rows { get; init; }
+    public required List<Certificates.Web.Services.ImportRow> ToIssue { get; init; }
+    public bool IncludeAlreadyIssued { get; init; }
+    public string FirstNumber { get; init; } = "";
+    public string LastNumber { get; init; } = "";
+    public string IssueDateText { get; init; } = "";
+    public string RowsJson { get; init; } = "[]";
+    public string? Error { get; set; }
+    public int ErrorCount => Rows.Count(r => !r.IsValid);
+    public int AlreadyIssuedCount => Rows.Count(r => r.AlreadyIssued);
+}
+
+public sealed class VerifyViewModel
+{
+    public Certificate? Certificate { get; init; }
+    public string? MaskedQatarId { get; init; }
+}
+
+public sealed class CertificateTypeEditModel
+{
+    public int Id { get; set; }
+
+    [Required(ErrorMessage = "Enter the English name."), MaxLength(200), Display(Name = "Name (English)")]
+    public string NameEn { get; set; } = "";
+
+    [Required(ErrorMessage = "Enter the Arabic name."), MaxLength(200), Display(Name = "Name (Arabic)")]
+    public string NameAr { get; set; } = "";
+
+    [Display(Name = "Active (can be issued)")]
+    public bool IsActive { get; set; } = true;
+}
+
+public sealed class UserCreateModel
+{
+    [Required, MaxLength(100), Display(Name = "User name")] public string UserName { get; set; } = "";
+    [Required, MaxLength(150), Display(Name = "Full name")] public string DisplayName { get; set; } = "";
+    [Required, DataType(DataType.Password)] public string Password { get; set; } = "";
+    [Display(Name = "Admin (manages certificate types, users and numbering)")] public bool IsAdmin { get; set; }
+}
+
+public sealed class UserEditModel
+{
+    public int Id { get; set; }
+    public string UserName { get; set; } = "";
+    [Required, MaxLength(150), Display(Name = "Full name")] public string DisplayName { get; set; } = "";
+    [Display(Name = "Admin")] public bool IsAdmin { get; set; }
+    [Display(Name = "Active (can log in)")] public bool IsActive { get; set; }
+    [DataType(DataType.Password), Display(Name = "New password (leave empty to keep)")] public string? NewPassword { get; set; }
+}
+
+public sealed class SettingsViewModel
+{
+    [Range(1, int.MaxValue), Display(Name = "Next certificate number")]
+    public int NextSerial { get; set; }
+
+    public string Prefix { get; set; } = "";
+    public string NextNumberPreview { get; set; } = "";
+    public string? LastIssuedNumber { get; set; }
+    public int IssueDateOffsetDays { get; set; }
+    public string TimeZone { get; set; } = "";
+    public string PublicBaseUrl { get; set; } = "";
+}

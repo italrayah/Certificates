@@ -1,0 +1,64 @@
+@model VerifyViewModel
+@{
+    Layout = null;
+    var c = Model.Certificate;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Certificate check · Al Rayah Driving School</title>
+    <link rel="icon" href="~/images/logo.png" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .verify { max-width: 520px; margin: 24px auto; padding: 0 16px; }
+        .verify .card { text-align: center; }
+        .verify .logo { height: 90px; }
+        .status { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 700; margin: 14px 0 4px; }
+        .status .dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 20px; }
+        .ok { color: var(--ok); } .ok .dot { background: var(--ok); }
+        .bad { color: var(--bad); } .bad .dot { background: var(--bad); }
+        dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; text-align: left; margin: 18px 0 0; }
+        dt { color: var(--muted); font-size: 13px; padding-top: 2px; }
+        dd { margin: 0; font-weight: 600; }
+        dd .ar { display: block; font-weight: 500; color: var(--muted); }
+    </style>
+</head>
+<body>
+<div class="verify">
+    <div class="card">
+        <img class="logo" src="~/images/logo.png" alt="Al Rayah Driving School" />
+        @if (c is null)
+        {
+            <div class="status bad"><span class="dot">✕</span>Certificate not found</div>
+            <p class="muted">This code does not match any certificate issued by Al Rayah Driving School.<br />
+                <span dir="rtl">لم يتم العثور على هذه الشهادة.</span></p>
+        }
+        else
+        {
+            if (c.IsRevoked)
+            {
+                <div class="status bad"><span class="dot">✕</span>Certificate cancelled</div>
+                <p class="muted">This certificate was cancelled by Al Rayah Driving School and is not valid.<br />
+                    <span dir="rtl">هذه الشهادة ملغاة وغير صالحة.</span></p>
+            }
+            else
+            {
+                <div class="status ok"><span class="dot">✓</span>Valid certificate</div>
+                <p class="muted">Issued by Al Rayah Driving School.<br /><span dir="rtl">شهادة صادرة من مدرسة الراية للسواقة.</span></p>
+            }
+            <dl>
+                <dt>Certificate No</dt><dd>@c.Number</dd>
+                <dt>Certificate</dt><dd>@c.CourseNameEn<span class="ar" dir="rtl">@c.CourseNameAr</span></dd>
+                <dt>Name</dt><dd>@c.PersonName</dd>
+                <dt>QID</dt><dd>@Model.MaskedQatarId</dd>
+                <dt>Nationality</dt><dd>@c.Nationality</dd>
+                <dt>Date</dt><dd>@CertificateRules.FormatDate(c.IssueDate)</dd>
+            </dl>
+        }
+    </div>
+</div>
+</body>
+</html>

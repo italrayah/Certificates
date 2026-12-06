@@ -1,0 +1,120 @@
+@model PrintViewModel
+@{
+    Layout = null;
+    var single = Model.Single;
+    var batch = Model.Batch;
+    var title = single is not null ? $"{single.Number} · {single.PersonName}" : $"Import #{batch!.Id} · {Model.Sheets.Count} certificates";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@title</title>
+    <link rel="icon" href="~/images/logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@400;600;700&family=UnifrakturMaguntia&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/certificate.css" asp-append-version="true" />
+</head>
+<body class="print-page">
+
+<div class="toolbar no-print">
+    <div class="toolbar-left">
+        <a class="btn btn-light btn-sm" href="@Url.Action("Index")">‹ Issued certificates</a>
+        @if (single is not null)
+        {
+            <a class="btn btn-light btn-sm" href="@Url.Action("Create", new { typeId = single.CertificateTypeId })">+ New certificate</a>
+        }
+        else
+        {
+            <a class="btn btn-light btn-sm" href="@Url.Action("Index", "Import")">‹ Excel import</a>
+        }
+    </div>
+    <div class="toolbar-mid">
+        @if (single is not null)
+        {
+            <b>@single.Number</b>
+            @if (single.IsRevoked)
+            {
+                <span class="badge badge-bad">Cancelled</span>
+            }
+            <span class="muted small">QR opens <a href="@Model.Sheets[0].VerifyUrl" target="_blank">@Model.Sheets[0].VerifyUrl</a></span>
+        }
+        else
+        {
+            <b>@Model.Sheets.Count certificates</b>
+            <span class="muted small">@batch!.FirstNumber – @batch.LastNumber · @batch.FileName</span>
+            <a class="small" href="@Url.Action("Index", new { batchId = batch.Id })">list</a>
+        }
+    </div>
+    <div class="toolbar-right">
+        <button type="button" class="btn btn-orange" onclick="window.print()">Print / Save as PDF@(Model.Sheets.Count > 1 ? $" ({Model.Sheets.Count} pages)" : "")</button>
+    </div>
+</div>
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="alert alert-ok no-print toolbar-alert">@ok</div>
+}
+@if (single?.IsRevoked == true)
+{
+    <div class="alert alert-bad no-print toolbar-alert">
+        Cancelled on @(single.RevokedUtc?.ToString("d MMM yyyy HH:mm")) UTC.
+        @if (single.RevokeReason is not null) { <text>Reason: @single.RevokeReason.</text> }
+        Scanning the QR code shows it as cancelled.
+    </div>
+}
+
+@foreach (var sheet in Model.Sheets)
+{
+    <partial name="_Sheet" model="sheet" />
+}
+
+@if (single is not null && Model.IsAdmin && !single.IsRevoked)
+{
+    <form method="post" asp-action="Revoke" asp-route-id="@single.Id" class="card no-print revoke"
+          onsubmit="return confirm('Cancel certificate @single.Number? Its QR code will then show it as cancelled. This cannot be undone.');">
+        <b>Cancel this certificate</b> <span class="muted small">(admin) — for a certificate issued by mistake. The number is not reused.</span>
+        <div class="filters" style="margin:10px 0 0">
+            <input type="search" name="reason" maxlength="500" placeholder="Reason (optional)" />
+            <button type="submit" class="btn btn-danger btn-sm">Cancel certificate</button>
+        </div>
+    </form>
+}
+
+<script>
+    (function () {
+        var sheets = Array.prototype.slice.call(document.querySelectorAll('.sheet'));
+
+        // A long name must stay on one line: shrink its font until the Name / QID / Nationality line fits.
+        function fitPerson(sheet) {
+            var person = sheet.querySelector('.person');
+            person.style.fontSize = '';
+            var size = parseFloat(getComputedStyle(person).fontSize);
+            var oneLine = person.firstElementChild.offsetHeight * 1.5;
+            while (person.scrollHeight > oneLine + 8 && size > 9) {
+                size -= 0.5;
+                person.style.fontSize = size + 'px';
+            }
+        }
+
+        // On screen, shrink each A4 sheet to fit the window. Printing always uses the real size.
+        function fit() {
+            sheets.forEach(function (sheet) {
+                sheet.style.zoom = '';
+                var scale = Math.min(1, (sheet.parentElement.clientWidth - 32) / sheet.offsetWidth);
+                sheet.style.zoom = scale;
+            });
+        }
+
+        window.addEventListener('resize', fit);
+        window.addEventListener('beforeprint', function () { sheets.forEach(function (s) { s.style.zoom = ''; }); });
+        window.addEventListener('afterprint', fit);
+        (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { sheets.forEach(fitPerson); fit(); });
+        fit();
+    })();
+</script>
+</body>
+</html>

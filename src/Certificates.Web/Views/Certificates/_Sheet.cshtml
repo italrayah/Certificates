@@ -1,0 +1,63 @@
+@model SheetViewModel
+@{
+    var c = Model.Certificate;
+}
+<div class="sheet-wrap">
+<div class="sheet">
+    <div class="qr">
+        @Html.Raw(Model.QrSvg)
+        <div class="qr-cap">Scan to verify<br /><span dir="rtl">امسح للتحقق</span></div>
+    </div>
+
+    <img class="logo" src="~/images/logo.png" alt="Al Rayah Driving School" />
+
+    <div class="title-ar" dir="rtl">شهـــادة إتـــمام</div>
+    <div class="course-ar" dir="rtl">@c.CourseNameAr</div>
+    <div class="title-en">Certificate of Completion</div>
+    <div class="course-en">@c.CourseNameEn</div>
+
+    <div class="certify-en">This is to certify that</div>
+    <div class="certify-ar" dir="rtl">تشهد مدرسة الراية للسواقة بأن</div>
+
+    <div class="person">
+        <span>Name: @c.PersonName</span>
+        <span>QID: @c.QatarId</span>
+        <span>Nationality: @c.Nationality</span>
+    </div>
+
+    <p class="body-ar" dir="rtl">قد أتمّ بنجاح جميع متطلبات @c.CourseNameAr، متمنّين له دوام السلامة على الطرقات.</p>
+    <p class="body-en">has successfully completed all requirements of the @c.CourseNameEn at Al Rayah Driving School, and we wish them safe driving always.</p>
+
+    <div class="sign-row">
+        <div class="sign">
+            <div class="sign-value">@c.Number</div>
+            <div class="sign-line"></div>
+            <div class="sign-label">Certificate No</div>
+            <div class="sign-label-ar" dir="rtl">رقم الشهادة</div>
+        </div>
+        <div class="sign">
+            <div class="sign-value"><img class="stamp" src="~/images/stamp.png" alt="" /></div>
+            <div class="sign-line"></div>
+            <div class="sign-label">Stamp</div>
+            <div class="sign-label-ar" dir="rtl">الختم</div>
+        </div>
+        <div class="sign">
+            <div class="sign-value">@CertificateRules.FormatDate(c.IssueDate)</div>
+            <div class="sign-line"></div>
+            <div class="sign-label">Date</div>
+            <div class="sign-label-ar" dir="rtl">تاريخ الإصدار</div>
+        </div>
+    </div>
+
+    <svg class="wave" viewBox="0 0 1000 130" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,62 C260,18 640,8 1000,36 L1000,130 L0,130 Z" fill="#f07a26" />
+        <path d="M250,130 C470,92 720,58 1000,44 L1000,130 Z" fill="#ffffff" />
+        <path d="M300,130 C520,98 760,66 1000,54 L1000,130 Z" fill="#6a1a33" />
+    </svg>
+
+    @if (c.IsRevoked)
+    {
+        <div class="void">CANCELLED</div>
+    }
+</div>
+</div>

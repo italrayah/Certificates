@@ -1,0 +1,27 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+<div class="login-wrap">
+    <div class="login card">
+        <img src="~/images/logo.png" alt="Al Rayah Driving School" />
+        <h1>Certificates</h1>
+        <div class="muted small">Al Rayah Driving School</div>
+        <form method="post" asp-action="Login">
+            <input type="hidden" asp-for="ReturnUrl" />
+            @if (Model.Error is not null)
+            {
+                <div class="alert alert-bad" style="margin:0">@Model.Error</div>
+            }
+            <div class="field">
+                <label asp-for="UserName">User name</label>
+                <input asp-for="UserName" type="text" autocomplete="username" autofocus />
+            </div>
+            <div class="field">
+                <label asp-for="Password">Password</label>
+                <input asp-for="Password" autocomplete="current-password" />
+            </div>
+            <button type="submit" class="btn" style="justify-content:center">Sign in</button>
+        </form>
+    </div>
+</div>

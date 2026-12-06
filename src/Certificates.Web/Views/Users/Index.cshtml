@@ -1,0 +1,31 @@
+@model List<AppUser>
+@{
+    ViewData["Title"] = "Users";
+    ViewData["Page"] = "users";
+}
+<div class="page-head">
+    <div>
+        <h1>Users</h1>
+        <div class="muted">Staff can issue and print certificates. Admins also manage types, users and numbering.</div>
+    </div>
+    <a class="btn btn-orange" href="@Url.Action("Create")">+ Add user</a>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Full name</th><th>User name</th><th>Role</th><th>Status</th><th>Last login (UTC)</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var u in Model)
+        {
+            <tr>
+                <td>@u.DisplayName</td>
+                <td>@u.UserName</td>
+                <td>@if (u.IsAdmin) { <span class="badge badge-admin">Admin</span> } else { <span class="badge">Staff</span> }</td>
+                <td>@if (u.IsActive) { <span class="badge badge-ok">Active</span> } else { <span class="badge badge-bad">Inactive</span> }</td>
+                <td class="small">@(u.LastLoginUtc?.ToString("d MMM yyyy HH:mm") ?? "never")</td>
+                <td><a class="btn btn-light btn-sm" href="@Url.Action("Edit", new { id = u.Id })">Edit</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

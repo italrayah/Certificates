@@ -1,0 +1,71 @@
+@model ImportIndexViewModel
+@{
+    ViewData["Title"] = "Excel import";
+    ViewData["Page"] = "import";
+}
+<div class="page-head">
+    <div>
+        <h1>Excel import</h1>
+        <div class="muted">Issue many certificates at once from an Excel sheet with Name, QID and Nationality.</div>
+    </div>
+    <a class="btn btn-light" href="@Url.Action("Template")">⬇ Download Excel template</a>
+</div>
+
+<form method="post" asp-action="Upload" enctype="multipart/form-data" class="card">
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert-bad">@Model.Error</div>
+    }
+    <div class="form-grid">
+        <div class="field wide">
+            <label for="certificateTypeId">Certificate</label>
+            <select id="certificateTypeId" name="certificateTypeId">
+                <option value="">— choose —</option>
+                @foreach (var t in Model.Types)
+                {
+                    <option value="@t.Id" selected="@(Model.CertificateTypeId == t.Id)">@t.NameEn  —  @t.NameAr</option>
+                }
+            </select>
+        </div>
+        <div class="field wide">
+            <label for="file">Excel file (.xlsx)</label>
+            <input id="file" name="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+            <span class="muted small">
+                First sheet, one student per row, with the headings <b>Name</b>, <b>QID</b>, <b>Nationality</b> (any column order).
+                Without headings, columns A, B, C are used. Up to @ExcelImport.MaxRows rows.
+            </span>
+        </div>
+    </div>
+    <div class="actions">
+        <button type="submit" class="btn btn-orange">Check the file</button>
+        <span class="muted small">Nothing is issued yet: the next screen shows every row so you can check it first.</span>
+    </div>
+</form>
+
+<h2>Recent imports</h2>
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>#</th><th>File</th><th>Certificate</th><th>Count</th><th>Numbers</th><th>Imported</th><th></th></tr></thead>
+        <tbody>
+        @if (Model.Batches.Count == 0)
+        {
+            <tr><td colspan="7" class="muted">No imports yet.</td></tr>
+        }
+        @foreach (var b in Model.Batches)
+        {
+            <tr>
+                <td>@b.Id</td>
+                <td>@b.FileName</td>
+                <td>@b.CertificateType?.NameEn</td>
+                <td>@b.Count</td>
+                <td style="white-space:nowrap">@b.FirstNumber – @b.LastNumber</td>
+                <td class="small">@b.CreatedUtc.ToString("d MMM yyyy HH:mm") UTC<br />@b.CreatedBy?.DisplayName</td>
+                <td style="white-space:nowrap">
+                    <a class="btn btn-light btn-sm" href="@Url.Action("PrintBatch", "Certificates", new { id = b.Id })">Print all</a>
+                    <a class="btn btn-light btn-sm" href="@Url.Action("Index", "Certificates", new { batchId = b.Id })">List</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

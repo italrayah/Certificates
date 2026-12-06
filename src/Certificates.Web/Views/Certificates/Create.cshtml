@@ -1,0 +1,78 @@
+@model IssueViewModel
+@{
+    ViewData["Title"] = "New certificate";
+    ViewData["Page"] = "new";
+}
+<div class="page-head">
+    <div>
+        <h1>New certificate</h1>
+        <div class="muted">Fill in the details, then save to open the certificate for printing.</div>
+    </div>
+</div>
+
+<div class="summary">
+    <div><span class="muted small">Certificate number (automatic)</span><b>@Model.NextNumber</b></div>
+    <div><span class="muted small">Certificate date (today + 2 days)</span><b>@Model.IssueDateText</b></div>
+</div>
+
+<form method="post" asp-action="Create" class="card" autocomplete="off">
+    <div asp-validation-summary="ModelOnly" class="alert alert-bad" style="@(ViewData.ModelState[""]?.Errors.Count > 0 ? "" : "display:none")"></div>
+
+    @if (Model.Existing.Count > 0)
+    {
+        <div class="alert alert-warn">
+            <b>Already issued to this QID:</b>
+            <ul style="margin:6px 0 8px">
+                @foreach (var e in Model.Existing)
+                {
+                    <li><a href="@Url.Action("Print", new { id = e.Id })" target="_blank">@e.Number</a> · @e.PersonName · @CertificateRules.FormatDate(e.IssueDate)</li>
+                }
+            </ul>
+            <label class="check"><input asp-for="ConfirmDuplicate" /> Yes, issue another certificate</label>
+        </div>
+    }
+
+    <div class="form-grid">
+        <div class="field wide">
+            <label asp-for="CertificateTypeId"></label>
+            <select asp-for="CertificateTypeId">
+                <option value="">— choose —</option>
+                @foreach (var t in Model.Types)
+                {
+                    <option value="@t.Id" selected="@(Model.CertificateTypeId == t.Id)">@t.NameEn  —  @t.NameAr</option>
+                }
+            </select>
+            <span asp-validation-for="CertificateTypeId"></span>
+            @if (Model.Types.Count == 0)
+            {
+                <span class="text-danger">No active certificate types. An admin must add one under Certificate types.</span>
+            }
+        </div>
+        <div class="field wide">
+            <label asp-for="PersonName"></label>
+            <input asp-for="PersonName" type="text" placeholder="As written on the QID" style="text-transform:uppercase" autofocus />
+            <span asp-validation-for="PersonName"></span>
+        </div>
+        <div class="field">
+            <label asp-for="QatarId"></label>
+            <input asp-for="QatarId" type="text" inputmode="numeric" maxlength="20" placeholder="11 digits" />
+            <span asp-validation-for="QatarId"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Nationality"></label>
+            <input asp-for="Nationality" type="text" list="nationalities" style="text-transform:uppercase" />
+            <datalist id="nationalities">
+                @foreach (var n in Model.NationalitySuggestions)
+                {
+                    <option value="@n"></option>
+                }
+            </datalist>
+            <span asp-validation-for="Nationality"></span>
+        </div>
+    </div>
+
+    <div class="actions">
+        <button type="submit" class="btn btn-orange">Save and open certificate</button>
+        <span class="muted small">Name and nationality are printed in capitals.</span>
+    </div>
+</form>

@@ -1,0 +1,34 @@
+@model CertificateTypeEditModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add certificate type" : "Edit certificate type";
+    ViewData["Page"] = "types";
+}
+<div class="page-head"><h1>@ViewData["Title"]</h1></div>
+
+<form method="post" asp-action="Save" class="card" style="max-width:720px">
+    <input type="hidden" asp-for="Id" />
+    <div style="display:grid;gap:16px">
+        <div class="field">
+            <label asp-for="NameEn"></label>
+            <input asp-for="NameEn" type="text" placeholder="Defensive Driving Course (Motorcycle)" />
+            <span class="muted small">Printed in capitals under "Certificate of Completion" and inside the English sentence.</span>
+            <span asp-validation-for="NameEn"></span>
+        </div>
+        <div class="field">
+            <label asp-for="NameAr"></label>
+            <input asp-for="NameAr" type="text" dir="rtl" placeholder="دورة القيادة الدفاعية (للدراجة النارية)" />
+            <span class="muted small">Printed under "شهادة إتمام" and inside the Arabic sentence.</span>
+            <span asp-validation-for="NameAr"></span>
+        </div>
+        <label class="check"><input asp-for="IsActive" /> @Html.DisplayNameFor(m => m.IsActive)</label>
+    </div>
+    <div class="actions">
+        <button class="btn" type="submit">Save</button>
+        <a class="btn btn-light" href="@Url.Action("Index")">Cancel</a>
+        @if (!isNew)
+        {
+            <span class="muted small">Certificates already issued keep the name they were printed with.</span>
+        }
+    </div>
+</form>

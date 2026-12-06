@@ -1,0 +1,13 @@
+{
+  "ConnectionStrings": {
+    "Certificates": "Server=SERVER,PORT;Database=RayahCertificates;User ID=SQL_LOGIN;Password=CHANGE-ME;TrustServerCertificate=True;MultipleActiveResultSets=False"
+  },
+  "Certificates": {
+    "PublicBaseUrl": "https://certificates.example.qa"
+  },
+  "Seed": {
+    "AdminUserName": "admin",
+    "AdminDisplayName": "Administrator",
+    "AdminPassword": "CHANGE-ME (only used once, while there are no users; remove it after the first start)"
+  }
+}

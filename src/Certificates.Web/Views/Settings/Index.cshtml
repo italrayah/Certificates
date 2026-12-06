@@ -1,0 +1,41 @@
+@model SettingsViewModel
+@{
+    ViewData["Title"] = "Numbering";
+    ViewData["Page"] = "settings";
+}
+<div class="page-head">
+    <div>
+        <h1>Numbering</h1>
+        <div class="muted">Certificate numbers are given automatically, one after another.</div>
+    </div>
+</div>
+
+<div class="summary">
+    <div><span class="muted small">Next certificate</span><b>@Model.NextNumberPreview</b></div>
+    <div><span class="muted small">Last issued</span><b>@(Model.LastIssuedNumber ?? "none yet")</b></div>
+</div>
+
+<form method="post" class="card" style="max-width:640px">
+    <div class="field">
+        <label asp-for="NextSerial"></label>
+        <div style="display:flex;gap:8px;align-items:center">
+            <span class="muted">@Model.Prefix</span>
+            <input asp-for="NextSerial" type="number" min="1" style="max-width:180px" />
+            <button class="btn" type="submit">Save</button>
+        </div>
+        <span class="muted small">To continue after old certificates (e.g. the last paper one was @(Model.Prefix)000025), enter 26. It can't go back to a number already used.</span>
+        <span asp-validation-for="NextSerial"></span>
+    </div>
+</form>
+
+<h2>Fixed settings</h2>
+<div class="table-wrap">
+    <table>
+        <tbody>
+            <tr><th style="width:240px">Number prefix</th><td>@Model.Prefix</td></tr>
+            <tr><th>Certificate date</th><td>Day of issue + @Model.IssueDateOffsetDays days (@Model.TimeZone time)</td></tr>
+            <tr><th>QR code address</th><td>@Model.PublicBaseUrl</td></tr>
+        </tbody>
+    </table>
+</div>
+<p class="muted small">These are changed in appsettings.json (section "Certificates") on the server.</p>

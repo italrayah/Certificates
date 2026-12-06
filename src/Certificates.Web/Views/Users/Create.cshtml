@@ -1,0 +1,35 @@
+@model UserCreateModel
+@{
+    ViewData["Title"] = "Add user";
+    ViewData["Page"] = "users";
+}
+<div class="page-head"><h1>Add user</h1></div>
+
+<form method="post" class="card" style="max-width:640px" autocomplete="off">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="form-grid">
+        <div class="field">
+            <label asp-for="DisplayName"></label>
+            <input asp-for="DisplayName" type="text" />
+            <span asp-validation-for="DisplayName"></span>
+        </div>
+        <div class="field">
+            <label asp-for="UserName"></label>
+            <input asp-for="UserName" type="text" autocomplete="off" />
+            <span asp-validation-for="UserName"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Password"></label>
+            <input asp-for="Password" autocomplete="new-password" />
+            <span class="muted small">At least @AccountService.MinPasswordLength characters. Give it to the user privately; they can change it after signing in.</span>
+            <span asp-validation-for="Password"></span>
+        </div>
+        <div class="field wide">
+            <label class="check"><input asp-for="IsAdmin" /> @Html.DisplayNameFor(m => m.IsAdmin)</label>
+        </div>
+    </div>
+    <div class="actions">
+        <button class="btn" type="submit">Create user</button>
+        <a class="btn btn-light" href="@Url.Action("Index")">Cancel</a>
+    </div>
+</form>

@@ -1,0 +1,35 @@
+@model List<CertificateType>
+@{
+    ViewData["Title"] = "Certificate types";
+    ViewData["Page"] = "types";
+    var counts = (Dictionary<int, int>)ViewBag.Counts;
+}
+<div class="page-head">
+    <div>
+        <h1>Certificate types</h1>
+        <div class="muted">The certificates staff can choose from. The names are printed on the certificate.</div>
+    </div>
+    <a class="btn btn-orange" href="@Url.Action("Create")">+ Add certificate type</a>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Name (English)</th><th>Name (Arabic)</th><th>Issued</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="5" class="muted">No certificate types yet.</td></tr>
+        }
+        @foreach (var t in Model)
+        {
+            <tr>
+                <td>@t.NameEn</td>
+                <td dir="rtl" style="text-align:right">@t.NameAr</td>
+                <td>@(counts.TryGetValue(t.Id, out var n) ? n : 0)</td>
+                <td>@if (t.IsActive) { <span class="badge badge-ok">Active</span> } else { <span class="badge">Hidden</span> }</td>
+                <td><a class="btn btn-light btn-sm" href="@Url.Action("Edit", new { id = t.Id })">Edit</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
