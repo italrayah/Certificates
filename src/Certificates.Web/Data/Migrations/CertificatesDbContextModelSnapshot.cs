@@ -139,6 +139,12 @@ namespace Certificates.Web.Data.Migrations
                     b.Property<int>("Serial")
                         .HasColumnType("int");
 
+                    b.Property<DateOnly?>("TrainingFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("TrainingTo")
+                        .HasColumnType("date");
+
                     b.Property<string>("VerifyCode")
                         .IsRequired()
                         .HasMaxLength(32)

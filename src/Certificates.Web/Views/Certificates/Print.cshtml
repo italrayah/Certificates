@@ -32,7 +32,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     @* crossorigin lets "Download PDF" read the font list and embed the same fonts in the PDF *@
-    <link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Poppins:wght@400;600;700&family=UnifrakturMaguntia&display=swap" />
+    <link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700&family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@1,500&family=Poppins:wght@400;600;700&display=swap" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/certificate.css" asp-append-version="true" />
 </head>
@@ -196,16 +196,16 @@
     (function () {
         var sheets = Array.prototype.slice.call(document.querySelectorAll('.sheet'));
 
-        // A long name must stay on one line: shrink its font until the Name / QID / Nationality line fits.
-        function fitPerson(sheet) {
-            var person = sheet.querySelector('.person');
-            person.style.fontSize = '';
-            var size = parseFloat(getComputedStyle(person).fontSize);
-            var oneLine = person.firstElementChild.offsetHeight * 1.5;
-            while (person.scrollHeight > oneLine + 8 && size > 9) {
-                size -= 0.5;
-                person.style.fontSize = size + 'px';
-            }
+        // Long names, course names and values must stay on one line: shrink each [data-fit] text until it fits its box.
+        function fitTexts(sheet) {
+            Array.prototype.forEach.call(sheet.querySelectorAll('[data-fit]'), function (el) {
+                el.style.fontSize = '';
+                var size = parseFloat(getComputedStyle(el).fontSize);
+                while (el.scrollWidth > el.clientWidth + 1 && size > 7) {
+                    size -= 0.5;
+                    el.style.fontSize = size + 'px';
+                }
+            });
         }
 
         // On screen, shrink each A4 sheet to fit the window. Printing always uses the real size.
@@ -220,7 +220,7 @@
         window.addEventListener('resize', fit);
         window.addEventListener('beforeprint', function () { sheets.forEach(function (s) { s.style.zoom = ''; }); });
         window.addEventListener('afterprint', fit);
-        (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { sheets.forEach(fitPerson); fit(); });
+        (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { sheets.forEach(function (s) { s.style.zoom = ''; fitTexts(s); }); fit(); });
         fit();
     })();
 </script>

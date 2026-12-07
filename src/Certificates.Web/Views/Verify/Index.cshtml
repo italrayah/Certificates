@@ -55,7 +55,11 @@
                 <dt>Name</dt><dd>@c.PersonName</dd>
                 <dt>QID</dt><dd>@Model.MaskedQatarId</dd>
                 <dt>Nationality</dt><dd>@c.Nationality</dd>
-                <dt>Date</dt><dd>@CertificateRules.FormatDate(c.IssueDate)</dd>
+                @if (c is { TrainingFrom: { } from, TrainingTo: { } to })
+                {
+                    <dt>Training period</dt><dd>@CertificateRules.FormatDate(from) – @CertificateRules.FormatDate(to)</dd>
+                }
+                <dt>Date of issue</dt><dd>@CertificateRules.FormatDate(c.IssueDate)</dd>
             </dl>
         }
     </div>

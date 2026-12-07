@@ -110,7 +110,7 @@ public static class CertificateHistory
     private static readonly string[] Headers =
     [
         "Certificate No", "Name", "QID", "Nationality", "Certificate", "Certificate (Arabic)", "Certificate date",
-        "Issued on", "Issued by", "Source", "Status", "Cancelled on", "Cancelled by", "Cancel reason", "Verify link",
+        "Training from", "Training to", "Issued on", "Issued by", "Source", "Status", "Cancelled on", "Cancelled by", "Cancel reason", "Verify link",
     ];
 
     private static object?[] Values(HistoryRow r, Func<string, string> verifyUrl)
@@ -119,7 +119,7 @@ public static class CertificateHistory
         return
         [
             c.Number, c.PersonName, c.QatarId, c.Nationality, c.CourseNameEn, c.CourseNameAr, c.IssueDate,
-            r.IssuedOnLocal, r.IssuedBy, r.Source, c.IsRevoked ? "Cancelled" : "Valid",
+            c.TrainingFrom, c.TrainingTo, r.IssuedOnLocal, r.IssuedBy, r.Source, c.IsRevoked ? "Cancelled" : "Valid",
             r.CancelledOnLocal, r.CancelledBy, c.RevokeReason, verifyUrl(c.VerifyCode),
         ];
     }
@@ -165,7 +165,7 @@ public static class CertificateHistory
         if (rows.Count > 0) ws.Range(1, 1, rows.Count + 1, Headers.Length).SetAutoFilter();
         ws.SheetView.FreezeRows(1);
         ws.Columns().AdjustToContents(1, Math.Min(rows.Count + 1, 500));
-        ws.Column(15).Width = Math.Min(ws.Column(15).Width, 45);
+        ws.Column(Headers.Length).Width = Math.Min(ws.Column(Headers.Length).Width, 45); // verify link
 
         var info = wb.Worksheets.Add("About");
         info.Cell(1, 1).Value = "Exported";

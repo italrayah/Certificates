@@ -31,6 +31,8 @@ If the database was created another way, the login still needs those three right
 1. In SSMS, connect to the database server with the portal's SQL login (or your own login that can create tables).
 2. Open `02_CreateTables.sql`. It starts with `USE [TrainingCertificates]`; change that line if the database has another name.
 3. Run it (F5). It ends without errors.
+   On a database that already has the tables (for example the live one), running it again only adds what a newer
+   version needs (for example the *Training From / To* columns) and changes nothing else.
 4. Check: the database now has 8 tables (`Certificates`, `CertificateTypes`, `ImportBatches`, `MailOutItems`,
    `MailOuts`, `NumberCounters`, `Users`, `__EFMigrationsHistory`). Refresh the *Tables* folder in Object Explorer to see them.
 

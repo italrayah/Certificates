@@ -44,6 +44,10 @@ public sealed class Certificate
     public string Nationality { get; set; } = "";
     public DateOnly IssueDate { get; set; }
 
+    /// <summary>Training period printed on the certificate. Required for new certificates; empty on older ones.</summary>
+    public DateOnly? TrainingFrom { get; set; }
+    public DateOnly? TrainingTo { get; set; }
+
     public DateTime CreatedUtc { get; set; }
     public int CreatedByUserId { get; set; }
     public AppUser? CreatedBy { get; set; }

@@ -114,6 +114,9 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
             ModelState.AddModelError(nameof(model.QatarId), "QID must be 11 digits.");
         if (model.IssueDate is { } date && certificates.CheckIssueDate(date) is { } dateError)
             ModelState.AddModelError(nameof(model.IssueDate), dateError);
+        else if (model is { IssueDate: { } issueDate, TrainingFrom: not null, TrainingTo: not null }
+                 && CertificateRules.CheckTrainingPeriod(model.TrainingFrom, model.TrainingTo, issueDate) is { } periodError)
+            ModelState.AddModelError(nameof(model.TrainingTo), periodError);
 
         if (ModelState.IsValid && !model.ConfirmDuplicate)
         {
@@ -131,7 +134,8 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
         try
         {
             var cert = await certificates.IssueAsync(
-                new IssueRequest(model.CertificateTypeId!.Value, model.PersonName, model.QatarId, model.Nationality, model.IssueDate),
+                new IssueRequest(model.CertificateTypeId!.Value, model.PersonName, model.QatarId, model.Nationality,
+                    model.TrainingFrom!.Value, model.TrainingTo!.Value, model.IssueDate),
                 User.GetUserId(), ct);
             TempData["Success"] = $"Certificate {cert.Number} issued.";
             return RedirectToAction(nameof(Print), new { id = cert.Id });

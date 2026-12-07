@@ -58,74 +58,172 @@
 .mail-option { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fffaf6; }
 @media (max-width: 800px) { .mail-options { grid-template-columns: 1fr; } }
 
+/* ---- The certificate (design "Template B"): A4 landscape, every position in mm so print matches the screen ---- */
 .sheet-wrap { padding: 16px; overflow: hidden; }
 .sheet-wrap + .sheet-wrap { padding-top: 0; }
 .sheet {
+    --c-maroon: #6a1a33;
+    --c-orange: #f07a26;
+    --c-muted: #6e5561;   /* small spaced labels */
+    --c-grey: #6f6f6f;
     position: relative;
     width: 297mm; height: 210mm;
     margin: 0 auto;
-    background: #fff;
+    background: #fffaf6;
     overflow: hidden;
     box-shadow: 0 4px 24px rgba(0,0,0,.18);
-    display: flex; flex-direction: column; align-items: center;
-    color: #3b3b3b;
-    font-family: "Poppins", "Segoe UI", Arial, sans-serif;
-    text-align: center;
+    color: #2f2f2f;
+    font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
 
-.logo { height: 31mm; margin-top: 6mm; }
+/* Left ribbon with a V cut at the bottom, two thin orange lines along it */
+.ribbon {
+    position: absolute; left: 24.1mm; top: 0; width: 29.9mm; height: 121.7mm;
+    background: var(--c-maroon);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 90.2%, 0 100%);
+}
+.ribbon::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 2.9mm; right: 2.9mm;
+    border-left: .35mm solid var(--c-orange); border-right: .35mm solid var(--c-orange);
+}
+
+/* School seal over the ribbon: white disc, thin maroon edge, orange ring, logo */
+.seal {
+    position: absolute; left: 17.5mm; top: 54.6mm; width: 42.6mm; height: 42.6mm; box-sizing: border-box;
+    border-radius: 50%; background: #fff; border: .4mm solid var(--c-maroon);
+    display: grid; place-items: center;
+}
+.seal-ring {
+    width: 39.4mm; height: 39.4mm; box-sizing: border-box; border-radius: 50%;
+    border: 1.8mm solid var(--c-orange); background: #fff;
+    display: grid; place-items: center;
+}
+.seal-ring img { height: 28.4mm; display: block; }
+
+/* Centre column between the ribbon and the details panel */
+.main { position: absolute; left: 58mm; width: 161mm; top: 0; height: 197.8mm; text-align: center; }
+.main > * { position: absolute; left: 0; right: 0; margin: 0 auto; }
 
 .title-ar {
-    font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
-    color: #f07a26; font-size: 25pt; font-weight: 600; line-height: 1.15; margin-top: 2mm;
-}
-.course-ar {
-    font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
-    color: #6a1a33; font-size: 15pt; font-weight: 600; line-height: 1.3;
+    top: 9.6mm; font-family: "Amiri", "Traditional Arabic", serif; font-weight: 700;
+    font-size: 42pt; line-height: 20mm; color: var(--c-orange);
 }
 .title-en {
-    font-family: "UnifrakturMaguntia", "Old English Text MT", serif;
-    color: #f07a26; font-size: 34pt; line-height: 1.15; margin-top: 1mm;
+    top: 30.3mm; font-family: "Cinzel Decorative", "Cinzel", "Times New Roman", serif; font-weight: 700;
+    font-size: 16.5pt; line-height: 8mm; letter-spacing: .12em; color: var(--c-maroon);
+    padding-left: .12em; /* balances the spacing after the last letter */
+}
+.course-ar {
+    top: 41.5mm; width: 150mm; font-weight: 700; font-size: 15pt; line-height: 8.4mm; color: var(--c-maroon);
+    white-space: nowrap;
 }
 .course-en {
-    color: #6a1a33; font-size: 15pt; font-weight: 700; text-transform: uppercase; letter-spacing: .3pt; line-height: 1.3;
+    top: 50.6mm; width: 150mm; font-weight: 700; font-size: 9.5pt; line-height: 5mm;
+    letter-spacing: .17em; text-transform: uppercase; color: var(--c-muted); white-space: nowrap;
+    padding-left: .17em;
+}
+.diamond {
+    top: 59.6mm; width: 2.5mm; height: 2.5mm; background: var(--c-maroon); transform: rotate(45deg);
+}
+.certify-ar { top: 67mm; font-size: 13pt; line-height: 7.4mm; color: var(--c-grey); }
+.certify-en {
+    top: 73.4mm; font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 500;
+    font-size: 12.5pt; line-height: 6.4mm; color: var(--c-grey);
 }
 
-.certify-en { font-size: 13pt; margin-top: 3mm; letter-spacing: .3pt; }
-.certify-ar { font-family: "Cairo", "Segoe UI", Tahoma, sans-serif; font-size: 11.5pt; line-height: 1.4; }
-
+/* The student's name, large, in the open space under "certifies that" */
 .person {
-    display: flex; justify-content: center; flex-wrap: wrap; gap: 1mm 8mm;
-    min-width: 215mm; max-width: 265mm; margin-top: 5mm; padding: 0 4mm 1.8mm;
-    white-space: nowrap;
-    border-bottom: .35mm solid #8a8a8a;
-    color: #6a1a33; font-size: 13pt; font-weight: 700; letter-spacing: .3pt; text-transform: uppercase;
+    top: 87.5mm; width: 150mm; font-weight: 700; font-size: 25pt; line-height: 13mm;
+    letter-spacing: .04em; text-transform: uppercase; color: var(--c-maroon); white-space: nowrap;
+}
+.person-line {
+    top: 102.6mm; width: 96mm; height: .3mm;
+    background: linear-gradient(90deg, transparent, #d9c2b6 18%, #d9c2b6 82%, transparent);
 }
 
 .body-ar {
-    font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
-    width: 225mm; margin: 5mm 0 0; font-size: 15pt; line-height: 1.45; color: #333;
+    top: 116.9mm; width: 154mm; font-size: 12pt; line-height: 6.9mm; color: #2f2f2f;
 }
-.body-en { width: 230mm; margin: 3mm 0 0; font-size: 13.5pt; line-height: 1.4; color: #444; letter-spacing: .2pt; }
-
-.sign-row {
-    display: grid; grid-template-columns: repeat(3, 56mm); justify-content: space-between;
-    width: 250mm; margin-top: auto; margin-bottom: 33mm;
+.body-ar b { color: var(--c-maroon); font-weight: 700; }
+.body-en {
+    top: 131.6mm; width: 146mm; font-size: 9.4pt; line-height: 4.8mm; color: var(--c-grey);
 }
-.sign { display: flex; flex-direction: column; align-items: center; }
-.sign-value { height: 17mm; display: flex; align-items: flex-end; justify-content: center; font-size: 11.5pt; font-weight: 700; color: #333; padding-bottom: 1.5mm; }
-.stamp { height: 17mm; }
-.sign-line { width: 100%; border-top: .3mm solid #b5b5b5; }
-.sign-label { font-size: 12pt; margin-top: 1.5mm; letter-spacing: .3pt; }
-.sign-label-ar { font-family: "Cairo", "Segoe UI", Tahoma, sans-serif; font-size: 11pt; line-height: 1.2; }
 
-.wave { position: absolute; left: 0; bottom: 0; width: 100%; height: 30mm; }
+/* Stamp and Training Manager at the bottom */
+.signs { top: 0; bottom: 0; pointer-events: none; }
+.sign { position: absolute; top: 0; width: 46mm; height: 100%; text-align: center; }
+.sign-stamp { left: calc(42.1mm - 23mm); }
+.sign-manager { left: calc(118.7mm - 23mm); }
+.sign-mark { position: absolute; left: 0; right: 0; display: flex; align-items: flex-end; justify-content: center; }
+.sign-stamp .sign-mark { top: 156.4mm; height: 28mm; align-items: center; }
+.stamp { height: 26mm; display: block; }
+.sign-manager .sign-mark { top: 164.3mm; height: 16.5mm; }
+.signature { max-height: 16mm; max-width: 44mm; display: block; }
+.sign-line { position: absolute; left: 2.7mm; right: 2.7mm; top: 181.2mm; border-top: .3mm solid var(--c-maroon); }
+.sign-ar { position: absolute; left: 0; right: 0; top: 181.6mm; font-size: 11.5pt; line-height: 7.6mm; color: #7d7d7d; }
+.sign-ar-strong { font-weight: 700; color: var(--c-maroon); }
+.sign-en {
+    position: absolute; left: 0; right: 0; top: 188mm; font-size: 6.5pt; line-height: 4mm; font-weight: 700;
+    letter-spacing: .16em; text-transform: uppercase; color: var(--c-muted);
+}
 
-.qr { position: absolute; top: 9mm; right: 12mm; width: 27mm; text-align: center; }
-.qr svg { width: 27mm; height: 27mm; display: block; }
-.qr-cap { font-size: 7pt; line-height: 1.25; color: #555; margin-top: .5mm; }
-.qr-cap span { font-family: "Cairo", "Segoe UI", Tahoma, sans-serif; }
+/* Details panel on the right */
+.details {
+    position: absolute; left: 220.9mm; top: 0; right: 0; height: 197.8mm; box-sizing: border-box;
+    background: #f6ece7; border-left: .35mm solid var(--c-orange);
+}
+.details > * { position: absolute; left: 10mm; right: 9.9mm; }
+.details-title { top: 11.7mm; text-align: center; font-weight: 700; font-size: 12.5pt; line-height: 8.4mm; color: var(--c-maroon); }
+.details-sub {
+    top: 20.1mm; text-align: center; font-weight: 700; font-size: 6.6pt; line-height: 4mm;
+    letter-spacing: .24em; text-transform: uppercase; color: var(--c-muted); padding-left: .24em;
+}
+.details-rule { top: 27mm; height: .35mm; background: var(--c-orange); }
+
+.detail { box-sizing: border-box; border-bottom: .3mm solid #e6d5cd; }
+.detail-1 { top: 27.35mm; height: 18.45mm; }
+.detail-2 { top: 45.8mm; height: 17.8mm; }
+.detail-3 { top: 63.6mm; height: 23mm; }
+.detail-4 { top: 86.6mm; height: 17.8mm; }
+.detail-5 { top: 104.4mm; height: 17.7mm; }
+.detail-labels {
+    position: absolute; left: 0; right: 0; top: 4.4mm; height: 5mm;
+    display: flex; justify-content: space-between; align-items: center;
+}
+.detail-1 .detail-labels { top: 4.4mm; }
+.detail-labels span:first-child {
+    font-weight: 700; font-size: 6.4pt; letter-spacing: .16em; text-transform: uppercase; color: var(--c-muted);
+}
+.detail-labels span:last-child { font-size: 9pt; color: #7d6b6b; }
+.detail-value {
+    position: absolute; left: 0; right: 0; top: 10mm; line-height: 6mm;
+    font-weight: 700; font-size: 12pt; letter-spacing: .02em; color: var(--c-maroon); white-space: nowrap;
+}
+.period { position: absolute; left: 0; right: 0; top: 9.4mm; display: flex; gap: 3.9mm; }
+.period-half { flex: 1; min-width: 0; }
+.period-labels { display: flex; justify-content: space-between; align-items: center; height: 4.4mm; }
+.period-labels span:first-child { font-size: 6.3pt; letter-spacing: .16em; text-transform: uppercase; color: #8a7a7a; }
+.period-labels span:last-child { font-size: 8.5pt; color: #7d6b6b; }
+.period-value {
+    height: 6.4mm; line-height: 6.4mm; margin-top: .3mm; border-bottom: .3mm dotted #8a7a7a;
+    font-weight: 700; font-size: 10pt; color: var(--c-maroon); white-space: nowrap; text-align: center;
+}
+
+.qr { top: 154.8mm; text-align: center; }
+.qr-box {
+    width: 26.7mm; height: 26.7mm; margin: 0 auto; box-sizing: border-box; padding: 1.6mm;
+    background: #fff; border: .3mm solid #e2cfc6; border-radius: 1.5mm;
+}
+.qr-box svg { width: 100%; height: 100%; display: block; }
+.qr-ar { margin-top: 1.6mm; font-weight: 700; font-size: 8.2pt; line-height: 5mm; color: var(--c-maroon); white-space: nowrap; }
+.qr-en { font-size: 6.5pt; line-height: 3.6mm; letter-spacing: .06em; color: var(--c-grey); }
+
+/* Orange line and maroon band along the bottom */
+.band {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 12.2mm;
+    background: var(--c-maroon); border-top: 1.3mm solid var(--c-orange); box-sizing: border-box;
+}
 
 .void {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-24deg);

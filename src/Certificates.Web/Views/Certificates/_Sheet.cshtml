@@ -1,61 +1,107 @@
 @model SheetViewModel
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
 @{
     var c = Model.Certificate;
     // File name when this certificate is saved as its own PDF (ZIP download), without characters Windows doesn't allow.
     var fileName = string.Concat($"{c.Number} - {c.PersonName}.pdf".Split(System.IO.Path.GetInvalidFileNameChars()));
+    // The Arabic sentence reads better without the brackets: "دورة القيادة الدفاعية للدراجة النارية".
+    var courseArPlain = System.Text.RegularExpressions.Regex.Replace(c.CourseNameAr.Replace("(", " ").Replace(")", " "), @"\s+", " ").Trim();
+    // "safe riding" for motorcycle courses, "safe driving" for the others.
+    var isRiding = c.CourseNameEn.Contains("motorcycle", StringComparison.OrdinalIgnoreCase)
+                   || c.CourseNameEn.Contains("motorbike", StringComparison.OrdinalIgnoreCase)
+                   || c.CourseNameAr.Contains("دراجة") || c.CourseNameAr.Contains("الدراجة");
+    // The Training Manager's signature appears once wwwroot/images/signature.png is added.
+    var hasSignature = System.IO.File.Exists(System.IO.Path.Combine(Env.WebRootPath, "images", "signature.png"));
 }
 <div class="sheet-wrap">
 <div class="sheet" data-filename="@fileName">
-    <div class="qr">
-        @Html.Raw(Model.QrSvg)
-        <div class="qr-cap">Scan to verify<br /><span dir="rtl">امسح للتحقق</span></div>
+
+    @* Ribbon with the school's seal, on the left *@
+    <div class="ribbon" aria-hidden="true"></div>
+    <div class="seal">
+        <div class="seal-ring"><img src="~/images/logo.png" alt="Al Rayah Driving School" /></div>
     </div>
 
-    <img class="logo" src="~/images/logo.png" alt="Al Rayah Driving School" />
+    @* Main text *@
+    <div class="main">
+        <div class="title-ar" dir="rtl">شهادة إتمام</div>
+        <div class="title-en">certificate of completion</div>
+        <div class="course-ar" dir="rtl" data-fit>@c.CourseNameAr</div>
+        <div class="course-en" data-fit>@c.CourseNameEn</div>
+        <div class="diamond" aria-hidden="true"></div>
+        <div class="certify-ar" dir="rtl">تشهد مدرسة الراية للسواقة بأنّ</div>
+        <div class="certify-en">Al Rayah Driving School certifies that</div>
 
-    <div class="title-ar" dir="rtl">شهـــادة إتـــمام</div>
-    <div class="course-ar" dir="rtl">@c.CourseNameAr</div>
-    <div class="title-en">Certificate of Completion</div>
-    <div class="course-en">@c.CourseNameEn</div>
+        <div class="person" data-fit>@c.PersonName</div>
+        <div class="person-line" aria-hidden="true"></div>
 
-    <div class="certify-en">This is to certify that</div>
-    <div class="certify-ar" dir="rtl">تشهد مدرسة الراية للسواقة بأن</div>
+        <p class="body-ar" dir="rtl">قد أتمّ بنجاح جميع متطلبات <b>@courseArPlain</b> لدى مدرسة الراية للسواقة، متمنّين له دوام السلامة على الطرقات.</p>
+        <p class="body-en">has successfully completed all requirements of the @c.CourseNameEn at Al Rayah Driving School. We wish them safe @(isRiding ? "riding" : "driving") always.</p>
 
-    <div class="person">
-        <span>Name: @c.PersonName</span>
-        <span>QID: @c.QatarId</span>
-        <span>Nationality: @c.Nationality</span>
-    </div>
-
-    <p class="body-ar" dir="rtl">قد أتمّ بنجاح جميع متطلبات @c.CourseNameAr، متمنّين له دوام السلامة على الطرقات.</p>
-    <p class="body-en">has successfully completed all requirements of the @c.CourseNameEn at Al Rayah Driving School, and we wish them safe driving always.</p>
-
-    <div class="sign-row">
-        <div class="sign">
-            <div class="sign-value">@c.Number</div>
-            <div class="sign-line"></div>
-            <div class="sign-label">Certificate No</div>
-            <div class="sign-label-ar" dir="rtl">رقم الشهادة</div>
-        </div>
-        <div class="sign">
-            <div class="sign-value"><img class="stamp" src="~/images/stamp.png" alt="" /></div>
-            <div class="sign-line"></div>
-            <div class="sign-label">Stamp</div>
-            <div class="sign-label-ar" dir="rtl">الختم</div>
-        </div>
-        <div class="sign">
-            <div class="sign-value">@CertificateRules.FormatDate(c.IssueDate)</div>
-            <div class="sign-line"></div>
-            <div class="sign-label">Date</div>
-            <div class="sign-label-ar" dir="rtl">تاريخ الإصدار</div>
+        <div class="signs">
+            <div class="sign sign-stamp">
+                <div class="sign-mark"><img class="stamp" src="~/images/stamp.png" alt="" /></div>
+                <div class="sign-ar" dir="rtl">الختم</div>
+                <div class="sign-en">Stamp</div>
+            </div>
+            <div class="sign sign-manager">
+                <div class="sign-mark">
+                    @if (hasSignature)
+                    {
+                        <img class="signature" src="~/images/signature.png" alt="" />
+                    }
+                </div>
+                <div class="sign-line"></div>
+                <div class="sign-ar sign-ar-strong" dir="rtl">مدير التدريب</div>
+                <div class="sign-en">Training Manager</div>
+            </div>
         </div>
     </div>
 
-    <svg class="wave" viewBox="0 0 1000 130" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0,62 C260,18 640,8 1000,36 L1000,130 L0,130 Z" fill="#f07a26" />
-        <path d="M250,130 C470,92 720,58 1000,44 L1000,130 Z" fill="#ffffff" />
-        <path d="M300,130 C520,98 760,66 1000,54 L1000,130 Z" fill="#6a1a33" />
-    </svg>
+    @* Certificate details panel, on the right *@
+    <aside class="details">
+        <div class="details-title" dir="rtl">بيانات الشهادة</div>
+        <div class="details-sub">Certificate Details</div>
+        <div class="details-rule"></div>
+
+        <div class="detail detail-1">
+            <div class="detail-labels"><span>Certificate No.</span><span dir="rtl">رقم الشهادة</span></div>
+            <div class="detail-value" data-fit>@c.Number</div>
+        </div>
+        <div class="detail detail-2">
+            <div class="detail-labels"><span>Date of Issue</span><span dir="rtl">تاريخ الإصدار</span></div>
+            <div class="detail-value" data-fit>@CertificateRules.FormatDate(c.IssueDate)</div>
+        </div>
+        <div class="detail detail-3 detail-period">
+            <div class="detail-labels"><span>Training Period</span><span dir="rtl">فترة التدريب</span></div>
+            <div class="period">
+                <div class="period-half">
+                    <div class="period-labels"><span>From</span><span dir="rtl">من</span></div>
+                    <div class="period-value" data-fit>@(c.TrainingFrom is { } from ? CertificateRules.FormatShortDate(from) : "")</div>
+                </div>
+                <div class="period-half">
+                    <div class="period-labels"><span>To</span><span dir="rtl">إلى</span></div>
+                    <div class="period-value" data-fit>@(c.TrainingTo is { } to ? CertificateRules.FormatShortDate(to) : "")</div>
+                </div>
+            </div>
+        </div>
+        <div class="detail detail-4">
+            <div class="detail-labels"><span>QID No.</span><span dir="rtl">الرقم الشخصي</span></div>
+            <div class="detail-value" data-fit>@c.QatarId</div>
+        </div>
+        <div class="detail detail-5">
+            <div class="detail-labels"><span>Nationality</span><span dir="rtl">الجنسية</span></div>
+            <div class="detail-value" data-fit>@c.Nationality</div>
+        </div>
+
+        <div class="qr">
+            <div class="qr-box">@Html.Raw(Model.QrSvg)</div>
+            <div class="qr-ar" dir="rtl">امسح الرمز للتحقق من صحة الشهادة</div>
+            <div class="qr-en">Scan to verify this certificate</div>
+        </div>
+    </aside>
+
+    <div class="band" aria-hidden="true"></div>
 
     @if (c.IsRevoked)
     {

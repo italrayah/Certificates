@@ -19,7 +19,7 @@
     }
 
     // Fallback when html-to-image can't read the Google Fonts stylesheet: fetch it and inline every font file,
-    // so the PDF uses the same fonts as the screen (blackletter title, Cairo for Arabic, Poppins).
+    // so the PDF uses the same fonts as the screen (Amiri and Cinzel titles, Cairo, Cormorant Garamond).
     var fontCssCache = null;
     async function fetchFontCss() {
         if (fontCssCache !== null) return fontCssCache;

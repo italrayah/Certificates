@@ -78,6 +78,19 @@
             </datalist>
             <span asp-validation-for="Nationality"></span>
         </div>
+        <div class="field wide">
+            <label>Training period</label>
+            <div class="period-row">
+                <label class="period-part"><span class="muted small">From</span>
+                    <input asp-for="TrainingFrom" type="date" class="date-input" />
+                </label>
+                <label class="period-part"><span class="muted small">To</span>
+                    <input asp-for="TrainingTo" type="date" class="date-input" />
+                </label>
+            </div>
+            <span asp-validation-for="TrainingFrom"></span>
+            <span asp-validation-for="TrainingTo"></span>
+        </div>
     </div>
 
     <div class="actions">
@@ -108,6 +121,15 @@
         input.addEventListener('input', show);
         input.addEventListener('change', show);
         show();
+
+        // Training "to" can't be before "from": the date picker starts at "from" and an earlier date is cleared.
+        var from = document.getElementById('TrainingFrom'), to = document.getElementById('TrainingTo');
+        function link() {
+            to.min = from.value || '';
+            if (from.value && to.value && to.value < from.value) to.value = from.value;
+        }
+        from.addEventListener('change', link);
+        link();
     })();
 </script>
 }

@@ -60,26 +60,28 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
             return View(nameof(Index), await BuildIndexAsync(model, ct));
         }
 
-        return View("Preview", await BuildPreviewAsync(type, file!.FileName, rows, includeAlreadyIssued: false, issueDate: null, ct));
+        return View("Preview", await BuildPreviewAsync(type, file!.FileName, rows, includeAlreadyIssued: false, issueDate: null, trainingFrom: null, trainingTo: null, ct));
     }
 
     /// <summary>Same rows again, after ticking or unticking "also issue to students who already have it".</summary>
     [HttpPost]
-    public async Task<IActionResult> Recheck(int certificateTypeId, string fileName, string rowsJson, bool includeAlreadyIssued, DateOnly? issueDate, CancellationToken ct)
+    public async Task<IActionResult> Recheck(int certificateTypeId, string fileName, string rowsJson, bool includeAlreadyIssued, DateOnly? issueDate,
+        DateOnly? trainingFrom, DateOnly? trainingTo, CancellationToken ct)
     {
         var (type, rows) = await ReadPostedAsync(certificateTypeId, rowsJson, ct);
         if (type is null) return RedirectToAction(nameof(Index));
-        return View("Preview", await BuildPreviewAsync(type, fileName, rows, includeAlreadyIssued, issueDate, ct));
+        return View("Preview", await BuildPreviewAsync(type, fileName, rows, includeAlreadyIssued, issueDate, trainingFrom, trainingTo, ct));
     }
 
     [HttpPost]
-    public async Task<IActionResult> Confirm(int certificateTypeId, string fileName, string rowsJson, bool includeAlreadyIssued, DateOnly? issueDate, CancellationToken ct)
+    public async Task<IActionResult> Confirm(int certificateTypeId, string fileName, string rowsJson, bool includeAlreadyIssued, DateOnly? issueDate,
+        DateOnly? trainingFrom, DateOnly? trainingTo, CancellationToken ct)
     {
         var (type, rows) = await ReadPostedAsync(certificateTypeId, rowsJson, ct);
         if (type is null) return RedirectToAction(nameof(Index));
 
         // Check everything again: the rows came back from the browser, and others may have issued meanwhile.
-        var preview = await BuildPreviewAsync(type, fileName, rows, includeAlreadyIssued, issueDate, ct);
+        var preview = await BuildPreviewAsync(type, fileName, rows, includeAlreadyIssued, issueDate, trainingFrom, trainingTo, ct);
         if (preview.ToIssue.Count == 0)
         {
             preview.Error = "There are no rows to issue.";
@@ -90,8 +92,16 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
             preview.Error = issueDate is null ? "Enter the certificate date." : certificates.CheckIssueDate(issueDate.Value);
             return View("Preview", preview);
         }
+        if (preview.NeedsBatchPeriod && CertificateRules.CheckTrainingPeriod(trainingFrom, trainingTo, issueDate.Value) is { } periodError)
+        {
+            preview.Error = periodError;
+            return View("Preview", preview);
+        }
 
-        var people = preview.ToIssue.Select(r => new PersonRow(r.Name, r.QatarId, r.Nationality)).ToList();
+        // A row's own dates (from the sheet) win; the rest get the period typed on this page. Rows with only one
+        // of the two dates take the other one from the page.
+        var people = preview.ToIssue.Select(r => new PersonRow(r.Name, r.QatarId, r.Nationality,
+            r.TrainingFrom ?? trainingFrom!.Value, r.TrainingTo ?? trainingTo!.Value)).ToList();
         var issued = await certificates.IssueManyAsync(type.Id, people, User.GetUserId(), string.IsNullOrWhiteSpace(fileName) ? "import.xlsx" : fileName, issueDate, ct);
 
         TempData["Success"] = $"{issued.Count} certificates issued ({issued[0].Number} to {issued[^1].Number}).";
@@ -105,12 +115,27 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
         try { posted = JsonSerializer.Deserialize<List<PostedRow>>(rowsJson ?? "[]") ?? []; }
         catch (JsonException) { posted = []; }
         if (posted.Count == 0 || posted.Count > ExcelImport.MaxRows) return (null, []);
-        return (type, posted.Select(p => new ImportRow { RowNumber = p.Row, Name = p.Name ?? "", QatarId = p.Qid ?? "", Nationality = p.Nat ?? "" }).ToList());
+        return (type, posted.Select(p => new ImportRow
+        {
+            RowNumber = p.Row, Name = p.Name ?? "", QatarId = p.Qid ?? "", Nationality = p.Nat ?? "", FromText = p.From ?? "", ToText = p.To ?? "",
+        }).ToList());
     }
 
-    private async Task<ImportPreviewViewModel> BuildPreviewAsync(CertificateType type, string fileName, List<ImportRow> rows, bool includeAlreadyIssued, DateOnly? issueDate, CancellationToken ct)
+    private async Task<ImportPreviewViewModel> BuildPreviewAsync(CertificateType type, string fileName, List<ImportRow> rows, bool includeAlreadyIssued,
+        DateOnly? issueDate, DateOnly? trainingFrom, DateOnly? trainingTo, CancellationToken ct)
     {
         ExcelImport.Validate(rows);
+        // A row with its own training dates is checked here (it doesn't depend on the period typed on the page,
+        // except for a missing half, which is then taken from the page).
+        var date = issueDate ?? certificates.IssueDateForNow();
+        foreach (var r in rows.Where(r => r.IsValid && r.HasOwnPeriod))
+        {
+            var from = r.TrainingFrom ?? trainingFrom;
+            var to = r.TrainingTo ?? trainingTo;
+            if (from is not null && to is not null && CertificateRules.CheckTrainingPeriod(from, to, date) is { } error)
+                r.Errors.Add(error);
+        }
+
         var already = await certificates.AlreadyIssuedAsync(type.Id, rows.Where(r => r.IsValid).Select(r => r.QatarId), ct);
         foreach (var r in rows) r.AlreadyIssued = r.IsValid && already.Contains(r.QatarId);
 
@@ -126,9 +151,11 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
             FirstNumber = certificates.Format(next),
             LastNumber = certificates.Format(next + Math.Max(0, toIssue.Count - 1)),
             DefaultIssueDate = certificates.IssueDateForNow(),
-            IssueDate = issueDate ?? certificates.IssueDateForNow(),
+            IssueDate = date,
+            TrainingFrom = trainingFrom,
+            TrainingTo = trainingTo,
             RowsJson = JsonSerializer.Serialize(rows
-                .Select(r => new PostedRow { Row = r.RowNumber, Name = r.Name, Qid = r.QatarId, Nat = r.Nationality })),
+                .Select(r => new PostedRow { Row = r.RowNumber, Name = r.Name, Qid = r.QatarId, Nat = r.Nationality, From = r.FromText, To = r.ToText })),
         };
     }
 
@@ -147,5 +174,7 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
         public string? Name { get; set; }
         public string? Qid { get; set; }
         public string? Nat { get; set; }
+        public string? From { get; set; }
+        public string? To { get; set; }
     }
 }

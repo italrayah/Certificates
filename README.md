@@ -12,8 +12,15 @@ printed on A4 landscape with a QR code that anyone can scan to check the certifi
 | Certificate (course) | Picked from the list admins keep under **Certificate types** (English + Arabic name) |
 | Name, QID, Nationality | Typed by staff. Name and nationality are printed in capitals; QID must be 11 digits |
 | Certificate number | Automatic: `RDSC` + 6 digits (`RDSC000025`), one after another, never reused |
-| Date | Automatic: day of issue + 2 days, Qatar time |
+| Date of issue | Default: day of issue + 2 days, Qatar time (staff may change it) |
+| Training period | From / To, typed by staff (required). Must end on or before the date of issue |
 | QR code | Automatic: opens `<PublicBaseUrl>/verify/<random code>` |
+
+The design ("Template B") is in `Views/Certificates/_Sheet.cshtml` and `wwwroot/css/certificate.css`: maroon ribbon
+with the school seal on the left, the student's name in the centre, a *Certificate details* panel on the right
+(number, date of issue, training period, QID, nationality, QR code). Pictures used: `wwwroot/images/logo.png`
+(seal), `stamp.png` (stamp) and `signature.png` (Training Manager's signature; the space stays empty until that
+file is added, best as a PNG with a transparent background).
 
 If the same QID already has the same certificate, staff are warned and must tick a box to issue another.
 
@@ -22,6 +29,10 @@ If the same QID already has the same certificate, staff are warned and must tick
 **Excel import** → choose the certificate → upload an `.xlsx` (first sheet, headings **Name**, **QID**,
 **Nationality** in any order; without headings columns A, B, C are used; up to 1000 rows). A
 **Download Excel template** button gives a blank sheet with the QID column already set to text.
+
+The training period is typed once on the check page and printed on every certificate of the import. When students
+have different periods, fill the optional **Training From** / **Training To** columns (in the template); those rows
+keep their own dates (07/12/2026, 7 Dec 2026 or real Excel dates; day before month).
 
 The next screen checks every row before anything is issued: missing name/nationality, QID not 11 digits, the same
 QID twice in the file (all skipped), and students who already have this certificate (skipped unless ticked).
@@ -86,7 +97,8 @@ On the first start it creates a local admin `test-admin`; the password is in `to
 (git-ignored). Or open `Certificates.sln` in Visual Studio and run `Certificates.Web` (profile *http*);
 the first admin then comes from user-secrets `Seed:AdminUserName` / `Seed:AdminPassword`.
 
-Fonts (Cairo, Poppins, UnifrakturMaguntia) load from Google Fonts, so the PC printing needs internet access.
+Fonts (Amiri, Cinzel Decorative, Cairo, Cormorant Garamond, Poppins) load from Google Fonts, so the PC printing
+needs internet access.
 
 ## Deploy
 

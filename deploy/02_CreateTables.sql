@@ -332,3 +332,32 @@ END;
 COMMIT;
 GO
 
+-- Training period (From / To) printed on the certificate. Adds two columns to an existing database.
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207052742_TrainingPeriod'
+)
+BEGIN
+    ALTER TABLE [Certificates] ADD [TrainingFrom] date NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207052742_TrainingPeriod'
+)
+BEGIN
+    ALTER TABLE [Certificates] ADD [TrainingTo] date NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261207052742_TrainingPeriod'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261207052742_TrainingPeriod', N'10.0.15');
+END;
+
+COMMIT;
+GO

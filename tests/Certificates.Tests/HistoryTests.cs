@@ -70,8 +70,9 @@ public class HistoryTests
         Assert.Equal("Certificate No", ws.Cell(1, 1).GetString());
         Assert.Equal("RDSC000003", ws.Cell(4, 1).GetString());
         Assert.Equal("28800000201", ws.Cell(2, 3).GetString());
-        Assert.Equal("Cancelled", ws.Cell(4, 11).GetString());
-        Assert.Equal("https://example.qa/verify/code1", ws.Cell(2, 15).GetString());
+        Assert.Equal("Training from", ws.Cell(1, 8).GetString());
+        Assert.Equal("Cancelled", ws.Cell(4, 13).GetString());
+        Assert.Equal("https://example.qa/verify/code1", ws.Cell(2, 17).GetString());
     }
 
     [Fact]

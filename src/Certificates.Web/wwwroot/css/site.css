@@ -199,6 +199,8 @@ td .ar { display: block; color: var(--muted); font-size: 13px; }
 .summary b { display: block; font-family: var(--head-font); font-size: 21px; font-weight: 600; color: var(--maroon); margin-top: 2px; }
 .date-card { display: flex; flex-direction: column; gap: 5px; }
 .date-input { font-size: 17px !important; font-weight: 700; color: var(--maroon); padding: 6px 10px !important; max-width: 230px; }
+.period-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.period-part { display: flex; flex-direction: column; gap: 3px; font-weight: 400; }
 
 /* ---- stat tiles (Issued page) ---- */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }

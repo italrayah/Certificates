@@ -4,9 +4,11 @@ using Microsoft.Extensions.Options;
 
 namespace Certificates.Web.Services;
 
-public sealed record IssueRequest(int CertificateTypeId, string PersonName, string QatarId, string Nationality, DateOnly? IssueDate = null);
+public sealed record IssueRequest(int CertificateTypeId, string PersonName, string QatarId, string Nationality,
+    DateOnly TrainingFrom, DateOnly TrainingTo, DateOnly? IssueDate = null);
 
-public sealed record PersonRow(string Name, string QatarId, string Nationality);
+/// <summary>One person to issue a certificate to, with their training period.</summary>
+public sealed record PersonRow(string Name, string QatarId, string Nationality, DateOnly TrainingFrom, DateOnly TrainingTo);
 
 /// <summary>Issues certificates: hands out the next number and works out the certificate date.</summary>
 public sealed class CertificateService(CertificatesDbContext db, IOptions<CertificateOptions> options, TimeProvider time)
@@ -43,7 +45,7 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
             .OrderByDescending(c => c.Id).ToListAsync(ct);
 
     public async Task<Certificate> IssueAsync(IssueRequest req, int userId, CancellationToken ct) =>
-        (await IssueManyAsync(req.CertificateTypeId, [new PersonRow(req.PersonName, req.QatarId, req.Nationality)], userId, null, req.IssueDate, ct)).Single();
+        (await IssueManyAsync(req.CertificateTypeId, [new PersonRow(req.PersonName, req.QatarId, req.Nationality, req.TrainingFrom, req.TrainingTo)], userId, null, req.IssueDate, ct)).Single();
 
     /// <summary>
     /// Issues one certificate per person, with consecutive numbers, all or nothing. When <paramref name="fileName"/>
@@ -64,6 +66,8 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
                 throw new InvalidOperationException($"QID '{p.QatarId}' must be 11 digits.");
             if (string.IsNullOrWhiteSpace(p.Name) || string.IsNullOrWhiteSpace(p.Nationality))
                 throw new InvalidOperationException("Name and nationality are required.");
+            if (CertificateRules.CheckTrainingPeriod(p.TrainingFrom, p.TrainingTo, date) is { } periodError)
+                throw new InvalidOperationException($"{p.Name}: {periodError}");
         }
 
         // The counter update and the inserts share one transaction, so a failed save never skips numbers.
@@ -101,6 +105,8 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
             QatarId = CertificateRules.NormalizeQatarId(p.QatarId),
             Nationality = CertificateRules.NormalizeText(p.Nationality),
             IssueDate = date,
+            TrainingFrom = p.TrainingFrom,
+            TrainingTo = p.TrainingTo,
             CreatedUtc = now,
             CreatedByUserId = userId,
             ImportBatch = batch,

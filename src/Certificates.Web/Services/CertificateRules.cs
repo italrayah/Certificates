@@ -59,6 +59,40 @@ public static partial class CertificateRules
     /// <summary>"10 November 2026", as on the printed certificate.</summary>
     public static string FormatDate(DateOnly date) => date.ToString("d MMMM yyyy", DisplayCulture);
 
+    /// <summary>"10 Nov 2026", for the narrow training-period boxes.</summary>
+    public static string FormatShortDate(DateOnly date) => date.ToString("d MMM yyyy", DisplayCulture);
+
+    /// <summary>
+    /// The training period must be filled in, start on or before it ends, and end on or before the certificate date.
+    /// Returns an error message, or null when it is fine.
+    /// </summary>
+    public static string? CheckTrainingPeriod(DateOnly? from, DateOnly? to, DateOnly issueDate)
+    {
+        if (from is null || to is null) return "Enter the training period (from and to).";
+        if (from < new DateOnly(2000, 1, 1)) return "The training start date is too far in the past.";
+        if (from > to) return "The training cannot end before it starts.";
+        if (to > issueDate) return $"The training must end on or before the certificate date ({FormatDate(issueDate)}).";
+        return null;
+    }
+
+    /// <summary>
+    /// Reads a date typed by staff in Excel: real Excel dates, or text such as 07/12/2026, 7-12-2026, 2026-12-07,
+    /// 7 Dec 2026. Day comes before month (as in Qatar). Returns null when it isn't a date.
+    /// </summary>
+    public static DateOnly? ParseDate(string? text)
+    {
+        var s = (text ?? "").Trim();
+        if (s.Length == 0) return null;
+        string[] formats =
+        [
+            "d/M/yyyy", "d-M-yyyy", "d.M.yyyy", "yyyy-M-d", "yyyy/M/d", "d/M/yy", "d-M-yy",
+            "d MMM yyyy", "d MMMM yyyy", "d-MMM-yyyy", "d-MMM-yy", "dd MMM yyyy", "d/M/yyyy H:mm", "d/M/yyyy H:mm:ss",
+            "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-dd HH:mm:ss",
+        ];
+        return DateTime.TryParseExact(s, formats, DisplayCulture, DateTimeStyles.AllowWhiteSpaces, out var d)
+            ? DateOnly.FromDateTime(d) : null;
+    }
+
     /// <summary>Keeps digits only (staff sometimes paste QIDs with spaces or dashes).</summary>
     public static string NormalizeQatarId(string? value) =>
         new((value ?? "").Where(char.IsAsciiDigit).ToArray());

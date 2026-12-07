@@ -37,6 +37,12 @@ public sealed class IssueViewModel
     [Required(ErrorMessage = "Enter the certificate date."), DataType(DataType.Date), Display(Name = "Certificate date")]
     public DateOnly? IssueDate { get; set; }
 
+    [Required(ErrorMessage = "Enter the training start date."), DataType(DataType.Date), Display(Name = "Training from")]
+    public DateOnly? TrainingFrom { get; set; }
+
+    [Required(ErrorMessage = "Enter the training end date."), DataType(DataType.Date), Display(Name = "Training to")]
+    public DateOnly? TrainingTo { get; set; }
+
     /// <summary>Ticked after the warning that this QID already has the same certificate.</summary>
     public bool ConfirmDuplicate { get; set; }
 
@@ -141,6 +147,17 @@ public sealed class ImportPreviewViewModel
     public string LastNumber { get; init; } = "";
     public DateOnly DefaultIssueDate { get; init; }
     public DateOnly IssueDate { get; init; }
+
+    /// <summary>Training period for every row that has none of its own in the sheet.</summary>
+    public DateOnly? TrainingFrom { get; init; }
+    public DateOnly? TrainingTo { get; init; }
+
+    /// <summary>Some rows have their own training dates in the sheet (shown in an extra column).</summary>
+    public bool AnyOwnPeriod => Rows.Any(r => r.HasOwnPeriod);
+
+    /// <summary>The batch training period is needed: at least one row to issue has no dates of its own.</summary>
+    public bool NeedsBatchPeriod => ToIssue.Any(r => r.TrainingFrom is null || r.TrainingTo is null);
+
     public string RowsJson { get; init; } = "[]";
     public string? Error { get; set; }
     public int ErrorCount => Rows.Count(r => !r.IsValid);

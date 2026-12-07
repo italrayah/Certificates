@@ -35,7 +35,7 @@
                    onchange="this.form.querySelector('[data-recheck]').click()" />
             Also issue a new certificate to the @Model.AlreadyIssuedCount student@(Model.AlreadyIssuedCount == 1 ? "" : "s") who already have this certificate
         </label>
-        <button type="submit" formaction="@Url.Action("Recheck")" data-recheck hidden></button>
+        <button type="submit" formaction="@Url.Action("Recheck")" formnovalidate data-recheck hidden></button>
     }
     @if (issueCount > 0)
     {
@@ -44,6 +44,33 @@
             <input type="date" id="issueDate" name="issueDate" class="date-input" required
                    value="@Model.IssueDate.ToString("yyyy-MM-dd")" />
             <span class="muted small">The same date is printed on every certificate in this import.</span>
+        </div>
+        <div class="field" style="margin-bottom:12px">
+            <label>Training period</label>
+            <div class="period-row">
+                <label class="period-part"><span class="muted small">From</span>
+                    <input type="date" id="trainingFrom" name="trainingFrom" class="date-input" required="@Model.NeedsBatchPeriod"
+                           value="@Model.TrainingFrom?.ToString("yyyy-MM-dd")" />
+                </label>
+                <label class="period-part"><span class="muted small">To</span>
+                    <input type="date" id="trainingTo" name="trainingTo" class="date-input" required="@Model.NeedsBatchPeriod"
+                           value="@Model.TrainingTo?.ToString("yyyy-MM-dd")" />
+                </label>
+            </div>
+            <span class="muted small">
+                @if (!Model.AnyOwnPeriod)
+                {
+                    <text>Printed on every certificate in this import.</text>
+                }
+                else if (Model.NeedsBatchPeriod)
+                {
+                    <text>Used for the students without their own dates in the sheet; the others keep the dates from the sheet.</text>
+                }
+                else
+                {
+                    <text>Every student has their own dates in the sheet, so this can stay empty.</text>
+                }
+            </span>
         </div>
         <div>
             Issue <b>@issueCount</b> certificate@(issueCount == 1 ? "" : "s"), numbers <b>@Model.FirstNumber</b>@(issueCount > 1 ? $" to {Model.LastNumber}" : "").
@@ -61,7 +88,7 @@
 
 <div class="table-wrap">
     <table>
-        <thead><tr><th>Row</th><th>Name</th><th>QID</th><th>Nationality</th><th>Check</th></tr></thead>
+        <thead><tr><th>Row</th><th>Name</th><th>QID</th><th>Nationality</th>@if (Model.AnyOwnPeriod) { <th>Training (from sheet)</th> }<th>Check</th></tr></thead>
         <tbody>
         @foreach (var r in Model.Rows)
         {
@@ -70,6 +97,19 @@
                 <td>@r.Name</td>
                 <td>@r.QatarId</td>
                 <td>@r.Nationality</td>
+                @if (Model.AnyOwnPeriod)
+                {
+                    <td class="small">
+                        @if (r.HasOwnPeriod)
+                        {
+                            @(r.TrainingFrom is { } f ? CertificateRules.FormatShortDate(f) : "(page)")<text> – </text>@(r.TrainingTo is { } t ? CertificateRules.FormatShortDate(t) : "(page)")
+                        }
+                        else
+                        {
+                            <span class="muted">period on this page</span>
+                        }
+                    </td>
+                }
                 <td>
                     @if (!r.IsValid)
                     {
@@ -99,5 +139,17 @@
         if (e.submitter && e.submitter.hasAttribute('data-recheck')) return;
         if (btn) { btn.disabled = true; btn.textContent = 'Issuing…'; }
     });
+
+    // Training "to" can't be before "from".
+    (function () {
+        var from = document.getElementById('trainingFrom'), to = document.getElementById('trainingTo');
+        if (!from || !to) return;
+        function link() {
+            to.min = from.value || '';
+            if (from.value && to.value && to.value < from.value) to.value = from.value;
+        }
+        from.addEventListener('change', link);
+        link();
+    })();
 </script>
 }
