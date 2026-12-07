@@ -23,9 +23,17 @@
             </div>
             <button type="submit" class="btn" style="justify-content:center">Sign in</button>
         </form>
-        <button type="button" class="btn btn-light btn-sm login-install" data-install-app hidden>
-            <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><rect x="4" y="17" width="16" height="4" rx="1"/></svg>
-            Install as an app on this device
+        @* Shown by pwa.js only when the browser allows installing *@
+        <div class="login-or"><span>or</span></div>
+        <button type="button" class="login-install" data-install-app hidden title="Install Al Rayah Certificates on this PC or phone">
+            <span class="li-icon"><img src="~/icons/icon-192.png" alt="" /></span>
+            <span class="li-text">
+                <b>Get the app</b>
+                <small>Opens in its own window, like a program</small>
+            </span>
+            <span class="li-cta">
+                <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Install
+            </span>
         </button>
     </div>
 </div>

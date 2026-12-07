@@ -4,7 +4,7 @@
     Run in SQL Server Management Studio on the database server, signed in as a sysadmin.
     Change the two values below first if needed. Safe to run more than once.
 */
-DECLARE @DbName sysname = N'Certificates';   -- database name (must match the connection string)
+DECLARE @DbName sysname = N'TrainingCertificates';   -- database name (must match the connection string)
 DECLARE @Login  sysname = N'devsqluser';     -- existing SQL Server login the portal connects with
 
 IF SUSER_ID(@Login) IS NULL

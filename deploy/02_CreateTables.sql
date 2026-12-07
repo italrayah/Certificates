@@ -7,7 +7,7 @@
     Safe to run more than once: it skips anything that already exists.
     (The portal can also create these tables itself on first start; running this script first is the safe choice.)
 */
-USE [Certificates];
+USE [TrainingCertificates];
 GO
 IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
 BEGIN

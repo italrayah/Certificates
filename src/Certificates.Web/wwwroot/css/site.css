@@ -225,9 +225,58 @@ td .ar { display: block; color: var(--muted); font-size: 13px; }
     padding: 6px 13px; font-size: 13.5px; border-radius: 999px; gap: 6px;
     background: linear-gradient(135deg, #ff9a4d, var(--orange)); box-shadow: 0 4px 14px -2px rgba(240, 122, 38, .5);
 }
-.btn-install[hidden], .login-install[hidden] { display: none; }
-.btn-install svg, .login-install svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.login-install { margin-top: 16px; width: 100%; }
+.btn-install[hidden] { display: none; }
+.btn-install svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Login page: "Get the app" card under the sign-in form (the "or" line only shows with it) */
+.login-or {
+    display: flex; align-items: center; gap: 12px; margin: 22px 0 14px;
+    color: #a8968e; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px;
+}
+.login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--line), transparent); }
+.login-or:has(+ .login-install[hidden]) { display: none; }
+.login-install {
+    position: relative; overflow: hidden; width: 100%; display: flex; align-items: center; gap: 12px;
+    padding: 12px; border: 1px solid #f3dccb; border-radius: 16px; cursor: pointer;
+    font: inherit; text-align: left; color: var(--ink);
+    background:
+        radial-gradient(180px 90px at 100% 0%, rgba(240, 122, 38, .16), transparent 70%),
+        linear-gradient(135deg, #fffaf6, #fff3ea);
+    box-shadow: 0 1px 2px rgba(47, 8, 21, .05), 0 8px 20px -10px rgba(240, 122, 38, .45);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    animation: li-in .45s ease-out both;
+}
+.login-install[hidden] { display: none; }
+.login-install:hover, .login-install:focus-visible {
+    transform: translateY(-2px); border-color: #f0b98f; outline: none;
+    box-shadow: 0 2px 4px rgba(47, 8, 21, .06), 0 14px 28px -10px rgba(240, 122, 38, .6);
+}
+.login-install:active { transform: translateY(0); }
+.li-icon {
+    flex: none; width: 50px; height: 50px; border-radius: 13px; overflow: hidden; background: #fff;
+    box-shadow: 0 0 0 1px rgba(106, 26, 51, .08), 0 6px 14px -6px rgba(106, 26, 51, .45);
+}
+.login .li-icon img { display: block; width: 100%; height: 100%; margin: 0; filter: none; object-fit: cover; }
+.li-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.li-text b { font-family: var(--head-font); font-size: 15px; font-weight: 600; color: var(--maroon); }
+.li-text small { font-size: 12px; color: #8b7f78; line-height: 1.35; }
+.li-cta {
+    position: relative; overflow: hidden; flex: none; display: inline-flex; align-items: center; gap: 5px;
+    padding: 8px 14px; border-radius: 999px; color: #fff; font-weight: 600; font-size: 13.5px;
+    background: linear-gradient(135deg, #ff9a4d, var(--orange) 60%, var(--orange-dark));
+    box-shadow: 0 6px 14px -4px rgba(240, 122, 38, .65);
+}
+.li-cta svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* a soft light sweeping over the Install pill now and then */
+.li-cta::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; transform: skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+    animation: li-shine 3.6s ease-in-out 1s infinite;
+}
+@keyframes li-shine { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+@keyframes li-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .login-install, .li-cta::after { animation: none; } }
+@media (max-width: 380px) { .li-text small { display: none; } }
 /* Installed app window: room for the window buttons when the title bar is merged into the page */
 @media (display-mode: window-controls-overlay) {
     .topbar { padding-left: max(24px, env(titlebar-area-x, 0px)); -webkit-app-region: drag; app-region: drag; }

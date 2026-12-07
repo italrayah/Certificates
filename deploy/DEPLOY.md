@@ -15,7 +15,7 @@ own SQL Server database. Files in this folder:
 
 1. Open **SQL Server Management Studio** on the database server, signed in as a sysadmin.
 2. Open `01_CreateDatabase.sql`. At the top, check the two values:
-   - `@DbName`: `Certificates` (keep it unless you need another name)
+   - `@DbName`: `TrainingCertificates` (the live database, on the same SQL Server as the complaints portal)
    - `@Login`: the existing SQL Server login the portal should use (for example `devsqluser`).
      The login must already exist; the script stops with a message if it doesn't.
 3. Run it (F5). Expected: *Database Certificates created* and *Login … can now use Certificates*.
@@ -29,10 +29,10 @@ If the database was created another way, the login still needs those three right
 ## Part A2: tables (developer)
 
 1. In SSMS, connect to the database server with the portal's SQL login (or your own login that can create tables).
-2. Open `02_CreateTables.sql`. If the database isn't called `Certificates`, change the `USE [Certificates]` line.
+2. Open `02_CreateTables.sql`. It starts with `USE [TrainingCertificates]`; change that line if the database has another name.
 3. Run it (F5). It ends without errors.
-4. Check: the database now has 6 tables (`Certificates`, `CertificateTypes`, `ImportBatches`, `NumberCounters`,
-   `Users`, `__EFMigrationsHistory`). Refresh the *Tables* folder in Object Explorer to see them.
+4. Check: the database now has 8 tables (`Certificates`, `CertificateTypes`, `ImportBatches`, `MailOutItems`,
+   `MailOuts`, `NumberCounters`, `Users`, `__EFMigrationsHistory`). Refresh the *Tables* folder in Object Explorer to see them.
 
 Skipping A2 also works: on its first start the portal creates the same tables itself, as long as its login has the
 table-change right. Running the script first just shows any permission problem before the site goes live.
@@ -44,18 +44,21 @@ table-change right. Running the script first just shows any permission problem b
 1. **Install the ASP.NET Core 10 Hosting Bundle** on the web server (from Microsoft's .NET 10 download page,
    "Hosting Bundle" under ASP.NET Core Runtime), then run `iisreset` in an administrator command prompt.
    Without it the site shows *HTTP Error 500.19* or *500.31*.
-2. **Create the site folder**, for example `D:\Sites\Certificates`.
+The live site: IIS site **`TrainingCertificates`**, address **`https://training.rds.qa`**. The names below are
+examples; use the real folder and pool names of that site.
+
+2. **Create the site folder**, for example `D:\Sites\TrainingCertificates`.
 3. **Application pool** (IIS Manager > Application Pools > Add):
-   - Name: `Certificates`
+   - Name: `TrainingCertificates`
    - .NET CLR version: **No Managed Code**
    - Pipeline: Integrated
    - Advanced Settings: **Load User Profile = True** (keeps users signed in when the pool restarts)
 4. **Website** (IIS Manager > Sites > Add Website):
-   - Site name `Certificates`, application pool `Certificates`, physical path `D:\Sites\Certificates`
-   - Binding: **https**, port 443, host name = the portal's address (for example `certificates.rds.qa`),
+   - Site name `TrainingCertificates`, application pool `TrainingCertificates`, physical path `D:\Sites\TrainingCertificates`
+   - Binding: **https**, port 443, host name `training.rds.qa`,
      with the SSL certificate for that name. Optionally also an **http** port 80 binding for the same host name
      (the portal sends http visitors to https).
-5. **Folder permission**: give `IIS AppPool\Certificates` *Read & execute* on `D:\Sites\Certificates`.
+5. **Folder permission**: give `IIS AppPool\TrainingCertificates` *Read & execute* on the site folder.
 6. **DNS**: point the address to this server. The `/verify/...` pages must be reachable **from the internet**,
    because anyone who scans a certificate's QR code with a phone opens them.
 
@@ -69,7 +72,7 @@ In Visual Studio, open `Certificates.sln`:
 2. **Show all settings**: Configuration **Release**, Target framework **net10.0**,
    Deployment mode **Framework-dependent**, Target runtime **Portable** (or win-x64). Save.
 3. Click **Publish**. Copy everything from the publish folder (`bin\Release\net10.0\publish\`) to
-   `D:\Sites\Certificates` on the server.
+   the `TrainingCertificates` site folder on the server.
    (Web Deploy works too, as for the other portals: Publish > Web Server (IIS) > Web Deploy.)
 
 Like the complaints portal, the publish **includes `appsettings.Production.json`** from the project folder
@@ -86,10 +89,10 @@ file) and replace every `CHANGE-ME`. The Mail values (Tenant ID, Client ID, Clie
 ```json
 {
   "ConnectionStrings": {
-    "Certificates": "Server=SQL-SERVER,PORT;Database=Certificates;User ID=devsqluser;Password=THE-PASSWORD;TrustServerCertificate=True;MultipleActiveResultSets=False"
+    "Certificates": "Server=SQL-SERVER,PORT;Database=TrainingCertificates;User ID=devsqluser;Password=THE-PASSWORD;TrustServerCertificate=True;MultipleActiveResultSets=False"
   },
   "Certificates": {
-    "PublicBaseUrl": "https://certificates.rds.qa"
+    "PublicBaseUrl": "https://training.rds.qa"
   },
   "Mail": {
     "Mode": "Graph",

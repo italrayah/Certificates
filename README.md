@@ -73,7 +73,7 @@ Certificates keep the course names they were printed with, so renaming a type ne
 | `NumberDigits` | `6` | |
 | `IssueDateOffsetDays` | `2` | |
 | `TimeZone` | `Asia/Qatar` | decides what "today" is |
-| `PublicBaseUrl` | empty | **Set on the server** (e.g. `https://certificates.rds.qa`). Empty = the address the portal was opened with, so QR codes printed from `localhost` only work on that PC |
+| `PublicBaseUrl` | empty | **Set on the server** (live: `https://training.rds.qa`). Empty = the address the portal was opened with, so QR codes printed from `localhost` only work on that PC |
 
 ## Run locally
 
