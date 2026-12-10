@@ -219,7 +219,12 @@ public sealed class UserCreateModel
 public sealed class UserEditModel
 {
     public int Id { get; set; }
-    public string UserName { get; set; } = "";
+
+    /// <summary>The login name. History links to the user's id, so renaming keeps everything they issued.</summary>
+    [Required, MaxLength(100), Display(Name = "User name")] public string UserName { get; set; } = "";
+
+    /// <summary>The name as saved, for the page heading while the form shows an edited one.</summary>
+    public string CurrentUserName { get; set; } = "";
     [Required, MaxLength(150), Display(Name = "Full name")] public string DisplayName { get; set; } = "";
     [Display(Name = "Admin")] public bool IsAdmin { get; set; }
     [Display(Name = "Active (can log in)")] public bool IsActive { get; set; }

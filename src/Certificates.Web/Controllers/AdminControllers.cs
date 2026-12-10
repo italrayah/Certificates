@@ -132,7 +132,7 @@ public sealed class UsersController(CertificatesDbContext db, AccountService acc
     {
         var u = await (await ManagedAsync(ct)).SingleOrDefaultAsync(x => x.Id == id, ct);
         if (u is null) return NotFound();
-        var model = new UserEditModel { Id = u.Id, UserName = u.UserName, DisplayName = u.DisplayName, IsAdmin = u.IsAdmin, IsActive = u.IsActive, BranchId = u.BranchId };
+        var model = new UserEditModel { Id = u.Id, UserName = u.UserName, CurrentUserName = u.UserName, DisplayName = u.DisplayName, IsAdmin = u.IsAdmin, IsActive = u.IsActive, BranchId = u.BranchId };
         await FillAsync(model, ct);
         return View(model);
     }
@@ -142,7 +142,11 @@ public sealed class UsersController(CertificatesDbContext db, AccountService acc
     {
         var user = await (await ManagedAsync(ct)).SingleOrDefaultAsync(x => x.Id == model.Id, ct);
         if (user is null) return NotFound();
-        model.UserName = user.UserName;
+        model.CurrentUserName = user.UserName;
+        model.UserName = (model.UserName ?? "").Trim();
+        // Users are not split by branch, so the name must be free across every branch (any other login, active or not).
+        if (model.UserName.Length > 0 && await db.Users.AnyAsync(u => u.Id != user.Id && u.UserName == model.UserName, ct))
+            ModelState.AddModelError(nameof(model.UserName), $"User name '{model.UserName}' is already taken.");
 
         var isSelf = user.Id == User.GetUserId();
         if (isSelf && (!model.IsActive || !model.IsAdmin))
@@ -159,6 +163,9 @@ public sealed class UsersController(CertificatesDbContext db, AccountService acc
             return View(model);
         }
 
+        var renamed = !string.Equals(user.UserName, model.UserName, StringComparison.Ordinal);
+        var oldName = user.UserName;
+        user.UserName = model.UserName;
         user.DisplayName = model.DisplayName.Trim();
         user.IsAdmin = model.IsAdmin;
         user.IsActive = model.IsActive;
@@ -179,7 +186,9 @@ public sealed class UsersController(CertificatesDbContext db, AccountService acc
             }
         }
 
-        TempData["Success"] = $"User {user.UserName} saved.";
+        TempData["Success"] = renamed
+            ? $"User {oldName} saved. They now sign in as {user.UserName}."
+            : $"User {user.UserName} saved.";
         return RedirectToAction(nameof(Index));
     }
 

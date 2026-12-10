@@ -3,7 +3,7 @@
     ViewData["Title"] = "Edit user";
     ViewData["Page"] = "users";
 }
-<div class="page-head"><h1>Edit user · @Model.UserName</h1></div>
+<div class="page-head"><h1>Edit user · @Model.CurrentUserName</h1></div>
 
 <form method="post" class="card" style="max-width:640px" autocomplete="off">
     <input type="hidden" asp-for="Id" />
@@ -13,6 +13,12 @@
             <label asp-for="DisplayName"></label>
             <input asp-for="DisplayName" type="text" />
             <span asp-validation-for="DisplayName"></span>
+        </div>
+        <div class="field">
+            <label asp-for="UserName"></label>
+            <input asp-for="UserName" type="text" autocomplete="off" />
+            <span class="muted small">Used to sign in. If you change it, tell the user; their certificates and history stay with them.</span>
+            <span asp-validation-for="UserName"></span>
         </div>
         <div class="field">
             <label asp-for="NewPassword"></label>
