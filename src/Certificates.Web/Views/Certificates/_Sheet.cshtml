@@ -12,9 +12,11 @@
                    || c.CourseNameAr.Contains("دراجة") || c.CourseNameAr.Contains("الدراجة");
     // The Training Manager's signature appears once wwwroot/images/signature.png is added.
     var hasSignature = System.IO.File.Exists(System.IO.Path.Combine(Env.WebRootPath, "images", "signature.png"));
+    // The Arabic name goes above the English one; certificates issued before it existed show only the English name.
+    var hasArabicName = !string.IsNullOrWhiteSpace(c.PersonNameAr);
 }
 <div class="sheet-wrap">
-<div class="sheet" data-filename="@fileName">
+<div class="sheet design-template-b@(hasArabicName ? " has-name-ar" : "")" data-filename="@fileName">
 
     @* Ribbon with the school's seal, on the left *@
     <div class="ribbon" aria-hidden="true"></div>
@@ -32,6 +34,10 @@
         <div class="certify-ar" dir="rtl">تشهد مدرسة الراية للسواقة بأنّ</div>
         <div class="certify-en">Al Rayah Driving School certifies that</div>
 
+        @if (hasArabicName)
+        {
+            <div class="person-ar" dir="rtl" data-fit>@c.PersonNameAr</div>
+        }
         <div class="person" data-fit>@c.PersonName</div>
         <div class="person-line" aria-hidden="true"></div>
 

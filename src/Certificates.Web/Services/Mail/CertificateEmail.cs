@@ -22,24 +22,25 @@ public static class CertificateEmail
 
     public static string Normalize(string value) => value.Trim().ToLowerInvariant();
 
-    public static string Subject(int count) => count == 1
-        ? "Your certificate from Al Rayah Driving School"
-        : $"{count} certificates from Al Rayah Driving School";
+    /// <summary>Subject line, with the name of the branch that issued the certificates.</summary>
+    public static string Subject(Branch branch, int count) => count == 1
+        ? $"Your certificate from {branch.NameEn}"
+        : $"{count} certificates from {branch.NameEn}";
 
-    /// <summary>HTML email with a button to the certificates and a list of who is included.</summary>
-    public static string Html(IReadOnlyList<Certificate> certificates, string link, string? contactText)
+    /// <summary>HTML email (branch name at the top) with a button to the certificates and a list of who is included.</summary>
+    public static string Html(Branch branch, IReadOnlyList<Certificate> certificates, string link, string? contactText)
     {
         string E(string s) => WebUtility.HtmlEncode(s);
         var count = certificates.Count;
         var sb = new StringBuilder();
-        sb.Append("""
+        sb.Append($"""
             <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
             <body style="margin:0;padding:0;background:#f4efeb;font-family:Segoe UI,Arial,sans-serif;color:#1f2328">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4efeb;padding:24px 0"><tr><td align="center">
             <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden">
             <tr><td style="background:#6a1a33;padding:22px 28px;color:#ffffff">
-              <div style="font-size:20px;font-weight:600">Al Rayah Driving School</div>
-              <div style="font-size:14px;color:#f3d6df" dir="rtl">مدرسة الراية للسواقة</div>
+              <div style="font-size:20px;font-weight:600">{E(branch.NameEn)}</div>
+              <div style="font-size:14px;color:#f3d6df" dir="rtl">{E(branch.NameAr)}</div>
             </td></tr>
             <tr><td style="height:5px;background:#f07a26"></td></tr>
             <tr><td style="padding:26px 28px">
@@ -59,9 +60,9 @@ public static class CertificateEmail
         {
             sb.Append($"""
                 <p style="margin:0 0 12px;font-size:16px">Dear Sir / Madam,</p>
-                <p style="margin:0 0 12px;font-size:15px;line-height:1.5">Please find <b>{count} certificates</b> from Al Rayah Driving School.
+                <p style="margin:0 0 12px;font-size:15px;line-height:1.5">Please find <b>{count} certificates</b> from {E(branch.NameEn)}.
                 Use the button below to view them and download them as PDF.</p>
-                <p dir="rtl" style="margin:0 0 18px;font-size:15px;line-height:1.7;text-align:right">إليكم الشهادات الصادرة من مدرسة الراية للسواقة (عدد الشهادات: <b>{count}</b>). اضغط الزر أدناه لعرضها وتحميلها بصيغة PDF.</p>
+                <p dir="rtl" style="margin:0 0 18px;font-size:15px;line-height:1.7;text-align:right">إليكم الشهادات الصادرة من {E(branch.NameAr)} (عدد الشهادات: <b>{count}</b>). اضغط الزر أدناه لعرضها وتحميلها بصيغة PDF.</p>
                 """);
         }
 

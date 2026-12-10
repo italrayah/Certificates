@@ -3,10 +3,26 @@
     ViewData["Title"] = "Sign in";
 }
 <div class="login-wrap">
+    @* Background animation: small certificates drifting up behind the card (decoration only) *@
+    <div class="login-float" aria-hidden="true">
+        <i style="--x:6%;  --s:1.1;  --d:19s; --t:-2s"></i>
+        <i style="--x:16%; --s:.7;   --d:24s; --t:-11s"></i>
+        <i style="--x:25%; --s:.9;   --d:21s; --t:-6s"></i>
+        <i style="--x:34%; --s:.6;   --d:27s; --t:-17s"></i>
+        <i style="--x:63%; --s:.75;  --d:23s; --t:-4s"></i>
+        <i style="--x:72%; --s:1.2;  --d:20s; --t:-13s"></i>
+        <i style="--x:82%; --s:.65;  --d:26s; --t:-8s"></i>
+        <i style="--x:91%; --s:.95;  --d:22s; --t:-15s"></i>
+        <i style="--x:47%; --s:.55;  --d:29s; --t:-20s"></i>
+        <i style="--x:11%; --s:.5;   --d:31s; --t:-24s"></i>
+        <i style="--x:86%; --s:.5;   --d:30s; --t:-1s"></i>
+    </div>
     <div class="login card">
-        <img src="~/images/logo.png" alt="Al Rayah Driving School" />
-        <h1>Certificates</h1>
-        <div class="muted small">Al Rayah Driving School</div>
+        @* One sign-in page for every branch, so it shows the portal's own emblem, not a school's logo.
+           After signing in, the top bar shows the user's branch logo. *@
+        <img class="login-emblem" src="~/images/portal-emblem.svg" alt="" asp-append-version="true" />
+        <h1>Training Certificates</h1>
+        <div class="login-ar" dir="rtl" lang="ar">نظام شهادات التدريب</div>
         <form method="post" asp-action="Login">
             <input type="hidden" asp-for="ReturnUrl" />
             @if (Model.Error is not null)
@@ -25,8 +41,8 @@
         </form>
         @* Shown by pwa.js only when the browser allows installing *@
         <div class="login-or"><span>or</span></div>
-        <button type="button" class="login-install" data-install-app hidden title="Install Al Rayah Certificates on this PC or phone">
-            <span class="li-icon"><img src="~/icons/icon-192.png" alt="" /></span>
+        <button type="button" class="login-install" data-install-app hidden title="Install Training Certificates on this PC or phone">
+            <span class="li-icon"><img src="~/icons/icon-192.png" alt="" asp-append-version="true" /></span>
             <span class="li-text">
                 <b>Get the app</b>
                 <small>Opens in its own window, like a program</small>

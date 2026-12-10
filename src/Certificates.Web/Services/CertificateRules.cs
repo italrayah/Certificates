@@ -10,9 +10,6 @@ public sealed class CertificateOptions
 {
     public const string Section = "Certificates";
 
-    /// <summary>Letters before the number, e.g. RDSC in RDSC000025.</summary>
-    public string NumberPrefix { get; set; } = "RDSC";
-
     /// <summary>How many digits the number is padded to (6 gives RDSC000025).</summary>
     public int NumberDigits { get; set; } = 6;
 
@@ -103,6 +100,45 @@ public static partial class CertificateRules
     /// <summary>Trims, joins repeated spaces and upper-cases, matching the printed style.</summary>
     public static string NormalizeText(string? value) =>
         Spaces().Replace((value ?? "").Trim(), " ").ToUpperInvariant();
+
+    /// <summary>Trims and joins repeated spaces (Arabic has no capitals).</summary>
+    public static string NormalizeArabicName(string? value) => Spaces().Replace((value ?? "").Trim(), " ");
+
+    /// <summary>
+    /// The student's name in Arabic: required, in Arabic letters (no English letters), at most 150 characters.
+    /// Returns an error message, or null when it is fine. Expects the value already normalized.
+    /// </summary>
+    public static string? CheckArabicName(string? value)
+    {
+        var s = value ?? "";
+        if (s.Length == 0) return "Enter the name in Arabic.";
+        if (s.Length > 150) return "The Arabic name is longer than 150 characters.";
+        if (!s.Any(IsArabicLetter) || s.Any(char.IsAsciiLetter)) return "Type the name in Arabic letters.";
+        return null;
+    }
+
+    private static bool IsArabicLetter(char c) => c is (>= 'ؠ' and <= 'ي') or (>= 'ٮ' and <= 'ۓ') or (>= 'ۺ' and <= 'ۼ');
+
+    /// <summary>A branch's number prefix: 2 to 10 capital letters or digits, starting with a letter (e.g. RDSC).</summary>
+    public static bool IsValidPrefix(string? prefix) =>
+        prefix is { Length: >= 2 and <= 10 } && char.IsAsciiLetterUpper(prefix[0]) && prefix.All(c => char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c));
+
+    /// <summary>How many detail lines a certificate type may have (the Dallah design has room for two).</summary>
+    public const int MaxDetailLines = 2;
+
+    /// <summary>Detail lines as typed: spaces tidied, empty lines dropped, one line per row; null when nothing is left.</summary>
+    public static string? NormalizeLines(string? text)
+    {
+        var lines = (text ?? "").Split('\n')
+            .Select(l => Regex.Replace(l, @"\s+", " ").Trim())
+            .Where(l => l.Length > 0)
+            .ToList();
+        return lines.Count == 0 ? null : string.Join("\n", lines);
+    }
+
+    public static int LineCount(string? text) => string.IsNullOrEmpty(text) ? 0 : text.Split('\n').Length;
+
+    public static string[] Lines(string? text) => string.IsNullOrEmpty(text) ? [] : text.Split('\n');
 
     /// <summary>Hides the middle of a QID on the public verify page: 299*****306.</summary>
     public static string MaskQatarId(string qid) =>

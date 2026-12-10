@@ -1,0 +1,89 @@
+/* ---- Dallah Driving Academy certificate: A4 landscape, positions in mm taken from the designer's PDF ----
+   Loaded after certificate.css (which has the page toolbar, print rules and the .sheet box). Every class here starts
+   with "dl-" so nothing from the Al Rayah design applies. Comments give each text's baseline in the PDF. */
+.sheet.design-dallah {
+    --dl-gold: #b08a3c;
+    --dl-navy: #002060;
+    --dl-maroon: #7a263a;
+    --dl-grey: #555555;
+    --dl-dark: #333333;
+    background: #fbf9f3;
+    color: #000;
+    font-family: "Arimo", Arial, "Helvetica Neue", sans-serif;
+}
+.design-dallah > div { position: absolute; }
+.design-dallah [dir="rtl"] { font-family: "Cairo", "Segoe UI", Tahoma, sans-serif; }
+.dl-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Centred lines: the whole width, text centred */
+.dl-title, .dl-presented-ar, .dl-presented-en, .dl-completed, .dl-course-ar, .dl-course-en, .dl-slogan-ar, .dl-slogan-en {
+    left: 40mm; right: 40mm; text-align: center; white-space: nowrap; line-height: 10mm;
+}
+
+/* "Certificate Of Completion | شهادة إجتياز", baseline 59.8 mm */
+.dl-title { top: 51.4mm; color: var(--dl-gold); display: flex; justify-content: center; align-items: baseline; gap: 6.5mm; }
+.dl-title-en { font-family: "UnifrakturMaguntia", "Old English Text MT", serif; font-size: 25pt; }
+.dl-title-bar { font-size: 21pt; font-weight: 700; }
+.dl-title-ar { font-size: 21pt; font-weight: 700; }
+
+.dl-presented-ar { top: 59.7mm; font-size: 12pt; font-weight: 700; color: var(--dl-grey); }   /* 66.4 */
+.dl-presented-en { top: 68.1mm; font-size: 11pt; color: var(--dl-grey); }                     /* 74.5 */
+
+/* Three columns: label (baseline 82) and the value(s) under it */
+.dl-col { top: 75.6mm; height: 24mm; text-align: center; }
+.dl-col-name { left: 205mm; width: 70mm; }   /* label centred at 240 mm; stays inside the frame (long names shrink) */
+.dl-col-qid  { left: 95mm;  width: 80mm; }   /* 135 mm */
+.dl-col-nat  { left: 31mm;  width: 82mm; }   /* 72 mm */
+.dl-label { font-weight: 700; font-size: 11.5pt; line-height: 10mm; white-space: nowrap; }
+.dl-label [dir="rtl"] { font-size: 11pt; }
+.dl-label-bar { padding: 0 .6mm; }
+.dl-value-ar, .dl-value { position: absolute; left: 0; right: 0; white-space: nowrap; line-height: 8mm; color: var(--dl-navy); }
+.dl-value-ar { top: 9.4mm; font-size: 14pt; font-weight: 700; }                    /* 90 */
+.dl-value { top: 15.4mm; font-size: 13pt; font-weight: 700; letter-spacing: .02em; }  /* 96 */
+.dl-value-mid { top: 12.4mm; }                                                     /* 93 */
+
+/* "has successfully completed the | قد أتم بنجاح", baseline 102 (2 mm lower than the PDF, to leave room for the names) */
+.dl-completed { top: 95.4mm; font-size: 12pt; color: var(--dl-grey); }
+.dl-completed b { font-size: 14pt; font-weight: 700; }
+.dl-bar-gold { color: var(--dl-gold); padding: 0 1.2mm; }
+
+.dl-course-ar { top: 109.2mm; font-size: 17pt; font-weight: 700; color: var(--dl-navy); }                     /* 116.3 */
+.dl-course-en { top: 120.8mm; font-size: 17pt; font-weight: 700; color: var(--dl-maroon); text-transform: uppercase; } /* 127.9 */
+
+/* Course details (from the certificate type), English on the left, Arabic on the right; baselines 137.7 and 145.5 */
+.dl-details { top: 132.4mm; width: 100mm; text-align: center; font-weight: 700; font-size: 11pt; line-height: 7.8mm; color: var(--dl-dark); }
+.dl-details > div { white-space: nowrap; overflow: hidden; }
+.dl-details-en { left: 42.7mm; }   /* centred at 92.7 mm */
+.dl-details-ar { left: 154.5mm; }  /* 204.5 mm */
+
+/* Signature / number / date: value over a line (165.8 mm), label under it (baseline 171.1) */
+.dl-sign { top: 148mm; height: 30mm; }
+.dl-sign-manager { left: 51.2mm; width: 47.2mm; }
+.dl-sign-number  { left: 124.8mm; width: 47.2mm; }
+.dl-sign-date    { left: 198.4mm; width: 47.4mm; }
+.dl-sign-value {
+    position: absolute; left: -4mm; right: -4mm; top: 9mm; text-align: center; white-space: nowrap;
+    font-weight: 700; font-size: 12pt; line-height: 8mm; color: var(--dl-navy);
+}
+.dl-sign-manager .dl-sign-value { top: -1mm; height: 19.5mm; }
+.dl-signature { height: 19.5mm; max-width: 100%; object-fit: contain; mix-blend-mode: multiply; }  /* ends just over the line, like a real signature */
+
+/* Academy stamp, under the Academy Manager label (in the free space left of the slogans) */
+.dl-stamp { position: absolute; left: 61mm; top: 172.3mm; width: 27.5mm; height: auto; mix-blend-mode: multiply; opacity: .92; transform: rotate(-3deg); }
+.dl-sign-line { position: absolute; left: 0; right: 0; top: 17.8mm; border-top: .25mm solid #333; }
+.dl-sign-label {
+    position: absolute; left: -12mm; right: -12mm; top: 16.9mm; text-align: center; white-space: nowrap;
+    font-weight: 700; font-size: 9.5pt; line-height: 10mm; color: var(--dl-maroon);
+}
+.dl-sign-label [dir="rtl"] { font-size: 10pt; }
+
+/* QR, bottom right inside the frame */
+.dl-qr { left: 253mm; top: 146mm; width: 24mm; text-align: center; }
+.dl-qr-box { width: 20mm; height: 20mm; margin: 0 auto; background: #fff; padding: 1mm; box-sizing: content-box; }
+.dl-qr-box svg { width: 100%; height: 100%; display: block; }
+.dl-qr-text { font-size: 6.5pt; line-height: 3.4mm; color: var(--dl-dark); white-space: nowrap; }
+.dl-qr-text[dir="rtl"] { margin-top: 1mm; font-weight: 700; font-size: 7pt; }
+
+.dl-dot { font-family: "Arimo", Arial, sans-serif; }   /* Cairo draws "•" as a square */
+.dl-slogan-ar { top: 176.5mm; font-size: 12pt; font-weight: 700; color: var(--dl-gold); }   /* 183 */
+.dl-slogan-en { top: 183.2mm; font-size: 11.5pt; font-weight: 700; color: var(--dl-gold); } /* 189.6 */

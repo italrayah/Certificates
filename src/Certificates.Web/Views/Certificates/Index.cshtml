@@ -209,7 +209,7 @@
                         <span class="badge badge-ok">Valid</span>
                     }
                 </td>
-                <td>@c.PersonName</td>
+                <td>@c.PersonName@if (c.PersonNameAr is { Length: > 0 } ar) { <span class="ar" dir="rtl">@ar</span> }</td>
                 <td>@c.QatarId</td>
                 <td>@c.Nationality</td>
                 <td>@c.CourseNameEn<span class="ar" dir="rtl">@c.CourseNameAr</span></td>

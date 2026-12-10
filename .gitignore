@@ -489,3 +489,4 @@ $RECYCLE.BIN/
 
 # Test emails saved on the laptop (Mail:Mode = Folder)
 **/App_Data/
+/samples/Certificates-import-test.xlsx

@@ -21,6 +21,17 @@
             <span class="muted small">Printed under "شهادة إتمام" and inside the Arabic sentence.</span>
             <span asp-validation-for="NameAr"></span>
         </div>
+        <div class="field">
+            <label asp-for="DetailsEn"></label>
+            <textarea asp-for="DetailsEn" rows="2" placeholder="Training duration: 4 hours (one day)&#10;Training format: Theory-based"></textarea>
+            <span class="muted small">Up to 2 lines, one per row. Printed under the course name by designs that have a place for it (Dallah).</span>
+            <span asp-validation-for="DetailsEn"></span>
+        </div>
+        <div class="field">
+            <label asp-for="DetailsAr"></label>
+            <textarea asp-for="DetailsAr" rows="2" dir="rtl" placeholder="مدة التدريب: 4 ساعات (يوم واحد)&#10;نوع التدريب: تدريب نظري"></textarea>
+            <span asp-validation-for="DetailsAr"></span>
+        </div>
         <label class="check"><input asp-for="IsActive" /> @Html.DisplayNameFor(m => m.IsActive)</label>
     </div>
     <div class="actions">

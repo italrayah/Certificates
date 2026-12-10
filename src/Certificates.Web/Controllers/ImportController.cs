@@ -56,7 +56,7 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
 
         if (rows.Count == 0)
         {
-            model.Error = "No rows found. Put Name, QID and Nationality in the first sheet (one student per row).";
+            model.Error = "No rows found. Put Name, Name (Arabic), QID and Nationality in the first sheet (one student per row).";
             return View(nameof(Index), await BuildIndexAsync(model, ct));
         }
 
@@ -100,7 +100,7 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
 
         // A row's own dates (from the sheet) win; the rest get the period typed on this page. Rows with only one
         // of the two dates take the other one from the page.
-        var people = preview.ToIssue.Select(r => new PersonRow(r.Name, r.QatarId, r.Nationality,
+        var people = preview.ToIssue.Select(r => new PersonRow(r.Name, r.NameAr, r.QatarId, r.Nationality,
             r.TrainingFrom ?? trainingFrom!.Value, r.TrainingTo ?? trainingTo!.Value)).ToList();
         var issued = await certificates.IssueManyAsync(type.Id, people, User.GetUserId(), string.IsNullOrWhiteSpace(fileName) ? "import.xlsx" : fileName, issueDate, ct);
 
@@ -117,7 +117,7 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
         if (posted.Count == 0 || posted.Count > ExcelImport.MaxRows) return (null, []);
         return (type, posted.Select(p => new ImportRow
         {
-            RowNumber = p.Row, Name = p.Name ?? "", QatarId = p.Qid ?? "", Nationality = p.Nat ?? "", FromText = p.From ?? "", ToText = p.To ?? "",
+            RowNumber = p.Row, Name = p.Name ?? "", NameAr = p.NameAr ?? "", QatarId = p.Qid ?? "", Nationality = p.Nat ?? "", FromText = p.From ?? "", ToText = p.To ?? "",
         }).ToList());
     }
 
@@ -140,7 +140,8 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
         foreach (var r in rows) r.AlreadyIssued = r.IsValid && already.Contains(r.QatarId);
 
         var toIssue = rows.Where(r => r.IsValid && (includeAlreadyIssued || !r.AlreadyIssued)).ToList();
-        var next = await certificates.GetNextSerialAsync(ct);
+        var branch = await certificates.BranchAsync(ct);
+        var next = await certificates.GetNextSerialAsync(branch, ct);
         return new ImportPreviewViewModel
         {
             Type = type,
@@ -148,14 +149,14 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
             Rows = rows,
             ToIssue = toIssue,
             IncludeAlreadyIssued = includeAlreadyIssued,
-            FirstNumber = certificates.Format(next),
-            LastNumber = certificates.Format(next + Math.Max(0, toIssue.Count - 1)),
+            FirstNumber = certificates.Format(branch, next),
+            LastNumber = certificates.Format(branch, next + Math.Max(0, toIssue.Count - 1)),
             DefaultIssueDate = certificates.IssueDateForNow(),
             IssueDate = date,
             TrainingFrom = trainingFrom,
             TrainingTo = trainingTo,
             RowsJson = JsonSerializer.Serialize(rows
-                .Select(r => new PostedRow { Row = r.RowNumber, Name = r.Name, Qid = r.QatarId, Nat = r.Nationality, From = r.FromText, To = r.ToText })),
+                .Select(r => new PostedRow { Row = r.RowNumber, Name = r.Name, NameAr = r.NameAr, Qid = r.QatarId, Nat = r.Nationality, From = r.FromText, To = r.ToText })),
         };
     }
 
@@ -172,6 +173,7 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
     {
         public int Row { get; set; }
         public string? Name { get; set; }
+        public string? NameAr { get; set; }
         public string? Qid { get; set; }
         public string? Nat { get; set; }
         public string? From { get; set; }

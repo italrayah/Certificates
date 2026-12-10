@@ -2,19 +2,19 @@
 
 .print-page { background: #e9e6e3; }
 
-/* Top bar of the certificate page: same dark maroon as the portal header */
+/* Top bar of the certificate page: same colours as the portal header (follow the branch theme, see site.css) */
 .toolbar {
     position: sticky; top: 0; z-index: 5;
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     padding: 10px 18px; color: #fff;
     background:
-        radial-gradient(500px 120px at 90% -60%, rgba(240, 122, 38, .45), transparent 70%),
-        linear-gradient(120deg, #2f0815 0%, #6a1a33 60%, #8a2445 100%);
-    box-shadow: 0 6px 20px -8px rgba(47, 8, 21, .55);
+        radial-gradient(500px 120px at 90% -60%, rgba(var(--orange-rgb), .45), transparent 70%),
+        linear-gradient(120deg, var(--maroon-deep) 0%, var(--maroon) 60%, var(--maroon-light) 100%);
+    box-shadow: 0 6px 20px -8px rgba(var(--deep-rgb), .55);
 }
 .toolbar-left, .toolbar-right, .toolbar-mid { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .toolbar-mid b { font-family: var(--head-font); font-weight: 600; font-size: 16px; letter-spacing: .2px; }
-.toolbar-mid .muted, .toolbar-mid a { color: #f1d9e1; }
+.toolbar-mid .muted, .toolbar-mid a { color: var(--on-dark); }
 .toolbar-mid a { text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .35); }
 .toolbar-mid a:hover { color: #fff; }
 
@@ -29,16 +29,18 @@
 .tb-btn:hover { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .4); transform: translateY(-1px); }
 .tb-btn:active { transform: translateY(0); }
 .tb-btn:disabled { opacity: .65; cursor: default; transform: none; }
-.tb-btn-accent { color: #ffd7b8; border-color: rgba(255, 154, 77, .55); background: rgba(240, 122, 38, .14); }
-.tb-btn-accent:hover { color: #fff; background: rgba(240, 122, 38, .28); border-color: #ff9a4d; }
+.tb-btn-accent { color: var(--orange-pale); border-color: rgba(var(--orange-rgb), .55); background: rgba(var(--orange-rgb), .14); }
+.tb-btn-accent:hover { color: #fff; background: rgba(var(--orange-rgb), .28); border-color: var(--orange-light); }
 .tb-btn-primary {
-    border-color: transparent; background: linear-gradient(135deg, #ff9a4d, var(--orange));
-    box-shadow: 0 6px 16px -4px rgba(240, 122, 38, .6);
+    border-color: transparent; background: linear-gradient(135deg, var(--orange-light), var(--orange));
+    box-shadow: 0 6px 16px -4px rgba(var(--orange-rgb), .6);
 }
-.tb-btn-primary:hover { background: linear-gradient(135deg, #ffa862, #f5843a); box-shadow: 0 10px 22px -6px rgba(240, 122, 38, .7); }
+.tb-btn-primary:hover { background: linear-gradient(135deg, var(--orange-soft), var(--orange)); box-shadow: 0 10px 22px -6px rgba(var(--orange-rgb), .7); }
 .tb-brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--head-font); }
-.tb-logo { width: 36px; height: 36px; border-radius: 10px; background: #fff; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(240, 122, 38, .35); }
+.tb-logo { width: 36px; height: 36px; border-radius: 10px; background: #fff; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(var(--orange-rgb), .35); }
 .tb-logo img { height: 29px; }
+.tb-logo.wide { width: 60px; }
+.tb-logo.wide img { height: auto; width: 54px; }
 @media (max-width: 720px) { .tb-btn span { display: none; } .tb-btn { padding: 9px 11px; } .tb-btn-primary span { display: inline; } }
 .toolbar-alert { max-width: 1100px; margin: 12px auto 0; }
 .revoke { max-width: 1100px; margin: 0 auto 32px; }
@@ -48,14 +50,14 @@
 .mail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .mail-icon {
     flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
-    background: linear-gradient(135deg, #ff9a4d, var(--orange));
+    background: linear-gradient(135deg, var(--orange-light), var(--orange));
 }
 .mail-icon svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mail-row { display: flex; gap: 8px; align-items: center; }
 .mail-row input[type=email] { flex: 1; min-width: 200px; }
 .mail-row input[type=file] { flex: 1; min-width: 200px; padding: 6px; }
 .mail-options { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.mail-option { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fffaf6; }
+.mail-option { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--tint-soft); }
 @media (max-width: 800px) { .mail-options { grid-template-columns: 1fr; } }
 
 /* ---- The certificate (design "Template B"): A4 landscape, every position in mm so print matches the screen ---- */
@@ -141,6 +143,13 @@
     top: 102.6mm; width: 96mm; height: .3mm;
     background: linear-gradient(90deg, transparent, #d9c2b6 18%, #d9c2b6 82%, transparent);
 }
+/* With the Arabic name: Arabic above, English below, both a little smaller so the two fit the same space */
+.person-ar {
+    top: 82mm; width: 150mm; font-weight: 700; font-size: 21pt; line-height: 11mm;
+    color: var(--c-maroon); white-space: nowrap;
+}
+.has-name-ar .person { top: 93mm; font-size: 21pt; line-height: 11mm; }
+.has-name-ar .person-line { top: 105.4mm; }
 
 .body-ar {
     top: 116.9mm; width: 154mm; font-size: 12pt; line-height: 6.9mm; color: #2f2f2f;

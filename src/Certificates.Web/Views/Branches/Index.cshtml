@@ -1,0 +1,37 @@
+@model List<BranchListItem>
+@{
+    ViewData["Title"] = "Branches";
+    ViewData["Page"] = "branches";
+}
+<div class="page-head">
+    <div>
+        <h1>Branches</h1>
+        <div class="muted">Each branch has its own certificate types, numbers, design and staff. Branches never see each other's certificates.</div>
+    </div>
+    <a class="btn btn-orange" href="@Url.Action("Create")">+ Add branch</a>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Branch</th><th>Numbers</th><th>Design</th><th>Certificates</th><th>Active types</th><th>Active users</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var item in Model)
+        {
+            var b = item.Branch;
+            <tr>
+                <td><b>@b.NameEn</b><span class="ar" dir="rtl">@b.NameAr</span></td>
+                <td style="white-space:nowrap">@b.NumberPrefix…<br /><span class="muted small">next: @item.NextNumber</span></td>
+                <td class="small">@CertificateDesigns.Get(b.Design).Name</td>
+                <td>@item.Certificates</td>
+                <td>@item.Types</td>
+                <td>@item.Users</td>
+                <td><a class="btn btn-light btn-sm" href="@Url.Action("Edit", new { id = b.Id })">Edit</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<p class="muted small">
+    To work in a branch (add its certificate types, issue, see its history), choose it in the branch list in the top bar.
+    Staff of a branch are added under <b>Users</b> with that branch; they see only their own branch.
+</p>

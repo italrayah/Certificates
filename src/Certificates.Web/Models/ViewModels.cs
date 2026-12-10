@@ -24,8 +24,11 @@ public sealed class IssueViewModel
     [Required(ErrorMessage = "Choose the certificate."), Display(Name = "Certificate")]
     public int? CertificateTypeId { get; set; }
 
-    [Required(ErrorMessage = "Enter the name."), MaxLength(150), Display(Name = "Name")]
+    [Required(ErrorMessage = "Enter the name."), MaxLength(150), Display(Name = "Name (English)")]
     public string PersonName { get; set; } = "";
+
+    [Required(ErrorMessage = "Enter the name in Arabic."), MaxLength(150), Display(Name = "Name (Arabic)")]
+    public string PersonNameAr { get; set; } = "";
 
     [Required(ErrorMessage = "Enter the QID."), MaxLength(20), Display(Name = "QID")]
     public string QatarId { get; set; } = "";
@@ -73,7 +76,11 @@ public sealed class CertificateListViewModel
     public int MatchingValid { get; set; }
 }
 
-public sealed record SheetViewModel(Certificate Certificate, string QrSvg, string VerifyUrl);
+/// <summary>One certificate to draw, with the branch that issued it (its design decides how the sheet looks).</summary>
+public sealed record SheetViewModel(Certificate Certificate, Branch Branch, string QrSvg, string VerifyUrl)
+{
+    public Certificates.Web.Services.CertificateDesigns.Design Design => Certificates.Web.Services.CertificateDesigns.Get(Branch.Design);
+}
 
 /// <summary>One certificate (Print) or a whole Excel batch (PrintBatch), one A4 page each.</summary>
 public sealed class PrintViewModel
@@ -97,6 +104,7 @@ public sealed class RecipientListViewModel
 {
     public required string Token { get; init; }
     public required List<Certificate> Certificates { get; init; }
+    public required Branch Branch { get; init; }
     public int PartSize { get; init; }
     public int PartCount => Math.Max(1, (int)Math.Ceiling(Certificates.Count / (double)PartSize));
 }
@@ -167,6 +175,9 @@ public sealed class ImportPreviewViewModel
 public sealed class VerifyViewModel
 {
     public Certificate? Certificate { get; init; }
+
+    /// <summary>The branch that issued the certificate (the main branch when it isn't found).</summary>
+    public required Branch Branch { get; init; }
     public string? MaskedQatarId { get; init; }
 }
 
@@ -180,6 +191,12 @@ public sealed class CertificateTypeEditModel
     [Required(ErrorMessage = "Enter the Arabic name."), MaxLength(200), Display(Name = "Name (Arabic)")]
     public string NameAr { get; set; } = "";
 
+    [MaxLength(300, ErrorMessage = "Keep the details under 300 characters."), Display(Name = "Course details (English, optional)")]
+    public string? DetailsEn { get; set; }
+
+    [MaxLength(300, ErrorMessage = "Keep the details under 300 characters."), Display(Name = "Course details (Arabic, optional)")]
+    public string? DetailsAr { get; set; }
+
     [Display(Name = "Active (can be issued)")]
     public bool IsActive { get; set; } = true;
 }
@@ -189,7 +206,14 @@ public sealed class UserCreateModel
     [Required, MaxLength(100), Display(Name = "User name")] public string UserName { get; set; } = "";
     [Required, MaxLength(150), Display(Name = "Full name")] public string DisplayName { get; set; } = "";
     [Required, DataType(DataType.Password)] public string Password { get; set; } = "";
-    [Display(Name = "Admin (manages certificate types, users and numbering)")] public bool IsAdmin { get; set; }
+    [Display(Name = "Admin (manages certificate types, users and numbering of the branch)")] public bool IsAdmin { get; set; }
+
+    /// <summary>The branch the user works in; empty = all branches (admins only).</summary>
+    [Display(Name = "Branch")] public int? BranchId { get; set; }
+
+    /// <summary>Filled by the controller: branches the signed-in admin may choose from (only for admins of all branches).</summary>
+    public List<Branch> Branches { get; set; } = [];
+    public bool CanChooseBranch { get; set; }
 }
 
 public sealed class UserEditModel
@@ -200,6 +224,50 @@ public sealed class UserEditModel
     [Display(Name = "Admin")] public bool IsAdmin { get; set; }
     [Display(Name = "Active (can log in)")] public bool IsActive { get; set; }
     [DataType(DataType.Password), Display(Name = "New password (leave empty to keep)")] public string? NewPassword { get; set; }
+
+    [Display(Name = "Branch")] public int? BranchId { get; set; }
+    public List<Branch> Branches { get; set; } = [];
+    public bool CanChooseBranch { get; set; }
+}
+
+public sealed class UserListViewModel
+{
+    public List<AppUser> Users { get; set; } = [];
+    public Dictionary<int, string> BranchNames { get; set; } = [];
+
+    /// <summary>The signed-in admin manages every branch (sees all users and their branch).</summary>
+    public bool AllBranches { get; set; }
+    public string BranchName { get; set; } = "";
+}
+
+/// <summary>Add or edit a branch (admins of all branches).</summary>
+public sealed class BranchEditModel
+{
+    public int Id { get; set; }
+
+    [Required(ErrorMessage = "Enter the English name."), MaxLength(150), Display(Name = "Name (English)")]
+    public string NameEn { get; set; } = "";
+
+    [Required(ErrorMessage = "Enter the Arabic name."), MaxLength(150), Display(Name = "Name (Arabic)")]
+    public string NameAr { get; set; } = "";
+
+    [Required(ErrorMessage = "Enter the number prefix."), MaxLength(10), Display(Name = "Certificate number prefix")]
+    public string NumberPrefix { get; set; } = "";
+
+    [Required(ErrorMessage = "Choose the design."), Display(Name = "Certificate design")]
+    public string Design { get; set; } = "";
+
+    /// <summary>Certificates already issued: the prefix can no longer change.</summary>
+    public int IssuedCount { get; set; }
+}
+
+public sealed class BranchListItem
+{
+    public required Branch Branch { get; init; }
+    public int Certificates { get; init; }
+    public int Types { get; init; }
+    public int Users { get; init; }
+    public string NextNumber { get; init; } = "";
 }
 
 public sealed class SettingsViewModel
@@ -207,6 +275,7 @@ public sealed class SettingsViewModel
     [Range(1, int.MaxValue), Display(Name = "Next certificate number")]
     public int NextSerial { get; set; }
 
+    public string BranchName { get; set; } = "";
     public string Prefix { get; set; } = "";
     public string NextNumberPreview { get; set; } = "";
     public string? LastIssuedNumber { get; set; }

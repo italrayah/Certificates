@@ -8,7 +8,7 @@ namespace Certificates.Web.Services.Mail;
 public sealed record MailRequest(string To, IReadOnlyCollection<int> CertificateIds);
 
 /// <summary>Puts emails in the queue (database). The background sender picks them up; nothing waits for Microsoft.</summary>
-public sealed class MailQueue(CertificatesDbContext db, IOptions<MailOptions> options, TimeProvider time)
+public sealed class MailQueue(CertificatesDbContext db, IBranchScope branch, IOptions<MailOptions> options, TimeProvider time)
 {
     public const int MaxCertificatesPerEmail = 2000;
 
@@ -33,6 +33,7 @@ public sealed class MailQueue(CertificatesDbContext db, IOptions<MailOptions> op
 
             var mail = new MailOut
             {
+                BranchId = branch.BranchId ?? Branch.MainId,
                 Token = CertificateRules.NewVerifyCode(24),
                 ToAddress = r.To.Trim(),
                 CertificateCount = ids.Count,
@@ -47,7 +48,7 @@ public sealed class MailQueue(CertificatesDbContext db, IOptions<MailOptions> op
             queued.Add(mail);
         }
 
-        // All certificates must exist and not be cancelled.
+        // All certificates must exist in this branch (the branch filter hides the others) and not be cancelled.
         var allIds = queued.SelectMany(m => m.Items.Select(i => i.CertificateId)).Distinct().ToList();
         var valid = 0;
         foreach (var chunk in allIds.Chunk(1000))
@@ -97,8 +98,10 @@ public sealed class MailProcessor(CertificatesDbContext db, IMailSender sender, 
         {
             var certs = await db.MailOutItems.AsNoTracking().Where(i => i.MailOutId == mail.Id)
                 .Select(i => i.Certificate!).OrderBy(c => c.Serial).ToListAsync(ct);
-            var html = CertificateEmail.Html(certs, MailQueue.Link(mail), options.Value.ContactText);
-            await sender.SendAsync(new OutgoingEmail(mail.ToAddress, CertificateEmail.Subject(certs.Count), html), ct);
+            var branch = await db.Branches.AsNoTracking().SingleOrDefaultAsync(b => b.Id == mail.BranchId, ct)
+                ?? throw new MailNotSentException("The branch of these certificates no longer exists.");
+            var html = CertificateEmail.Html(branch, certs, MailQueue.Link(mail), options.Value.ContactText);
+            await sender.SendAsync(new OutgoingEmail(mail.ToAddress, CertificateEmail.Subject(branch, certs.Count), html, branch.NameEn), ct);
 
             mail.Status = sender.SendsForReal ? MailStatus.Sent : MailStatus.Saved;
             mail.SentUtc = time.GetUtcNow().UtcDateTime;

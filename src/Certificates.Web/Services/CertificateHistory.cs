@@ -74,7 +74,8 @@ public static class CertificateHistory
         {
             var term = f.Q.Trim();
             var digits = CertificateRules.NormalizeQatarId(term);
-            query = query.Where(c => c.Number.Contains(term) || c.PersonName.Contains(term) || c.Nationality.Contains(term)
+            query = query.Where(c => c.Number.Contains(term) || c.PersonName.Contains(term) || (c.PersonNameAr != null && c.PersonNameAr.Contains(term))
+                                     || c.Nationality.Contains(term)
                                      || (digits.Length >= 4 && c.QatarId.Contains(digits)));
         }
 
@@ -109,7 +110,7 @@ public static class CertificateHistory
 
     private static readonly string[] Headers =
     [
-        "Certificate No", "Name", "QID", "Nationality", "Certificate", "Certificate (Arabic)", "Certificate date",
+        "Certificate No", "Name", "Name (Arabic)", "QID", "Nationality", "Certificate", "Certificate (Arabic)", "Certificate date",
         "Training from", "Training to", "Issued on", "Issued by", "Source", "Status", "Cancelled on", "Cancelled by", "Cancel reason", "Verify link",
     ];
 
@@ -118,7 +119,7 @@ public static class CertificateHistory
         var c = r.Certificate;
         return
         [
-            c.Number, c.PersonName, c.QatarId, c.Nationality, c.CourseNameEn, c.CourseNameAr, c.IssueDate,
+            c.Number, c.PersonName, c.PersonNameAr, c.QatarId, c.Nationality, c.CourseNameEn, c.CourseNameAr, c.IssueDate,
             c.TrainingFrom, c.TrainingTo, r.IssuedOnLocal, r.IssuedBy, r.Source, c.IsRevoked ? "Cancelled" : "Valid",
             r.CancelledOnLocal, r.CancelledBy, c.RevokeReason, verifyUrl(c.VerifyCode),
         ];
@@ -161,7 +162,7 @@ public static class CertificateHistory
             if (rows[r].Certificate.IsRevoked) ws.Range(r + 2, 1, r + 2, Headers.Length).Style.Font.FontColor = XLColor.FromHtml("#B91C1C");
         }
 
-        ws.Column(3).Style.NumberFormat.Format = "@"; // QID stays text (all 11 digits)
+        ws.Column(4).Style.NumberFormat.Format = "@"; // QID stays text (all 11 digits)
         if (rows.Count > 0) ws.Range(1, 1, rows.Count + 1, Headers.Length).SetAutoFilter();
         ws.SheetView.FreezeRows(1);
         ws.Columns().AdjustToContents(1, Math.Min(rows.Count + 1, 500));

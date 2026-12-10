@@ -43,7 +43,8 @@ public sealed class MailOptions
     public string GraphBaseUrl { get; set; } = "https://graph.microsoft.com/";
 }
 
-public sealed record OutgoingEmail(string To, string Subject, string Html);
+/// <summary>One email. <paramref name="FromName"/> is the sender name shown to the recipient (the branch name); empty = Mail:DisplayName.</summary>
+public sealed record OutgoingEmail(string To, string Subject, string Html, string? FromName = null);
 
 /// <summary>Thrown with a reason that is safe to show on the Emails page (never a secret).</summary>
 public class MailNotSentException(string reason) : Exception(reason);
@@ -82,8 +83,9 @@ public sealed class GraphMailSender(IHttpClientFactory httpClients, IOptions<Mai
             ["body"] = new { contentType = "HTML", content = email.Html },
             ["toRecipients"] = new[] { new { emailAddress = new { address = email.To } } },
         };
-        if (!string.IsNullOrWhiteSpace(o.DisplayName))
-            message["from"] = new { emailAddress = new { address = o.Sender, name = o.DisplayName } };
+        var fromName = string.IsNullOrWhiteSpace(email.FromName) ? o.DisplayName : email.FromName;
+        if (!string.IsNullOrWhiteSpace(fromName))
+            message["from"] = new { emailAddress = new { address = o.Sender, name = fromName } };
         // A copy goes to the no-reply mailbox's Sent Items, so anyone with access can see what was sent.
         var payload = new { message, saveToSentItems = true };
 
@@ -157,7 +159,8 @@ public sealed class FolderMailSender(IOptions<MailOptions> options, IHostEnviron
         if (!Path.IsPathRooted(folder)) folder = Path.Combine(environment.ContentRootPath, folder);
         Directory.CreateDirectory(folder);
 
-        var sender = string.IsNullOrWhiteSpace(o.DisplayName) ? o.Sender : $"{o.DisplayName} <{o.Sender}>";
+        var fromName = string.IsNullOrWhiteSpace(email.FromName) ? o.DisplayName : email.FromName;
+        var sender = string.IsNullOrWhiteSpace(fromName) ? o.Sender : $"{fromName} <{o.Sender}>";
         var safeTo = string.Concat(email.To.Select(ch => char.IsLetterOrDigit(ch) || ch is '.' or '@' or '-' ? ch : '_'));
         var path = Path.Combine(folder, $"{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{safeTo}.html");
         var header = $"<!-- From: {sender ?? "(not set)"} | To: {email.To} | Subject: {email.Subject} -->\n";

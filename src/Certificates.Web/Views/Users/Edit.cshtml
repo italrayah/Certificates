@@ -7,7 +7,7 @@
 
 <form method="post" class="card" style="max-width:640px" autocomplete="off">
     <input type="hidden" asp-for="Id" />
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div asp-validation-summary="All" class="text-danger"></div>
     <div class="form-grid">
         <div class="field">
             <label asp-for="DisplayName"></label>
@@ -19,6 +19,7 @@
             <input asp-for="NewPassword" autocomplete="new-password" />
             <span asp-validation-for="NewPassword"></span>
         </div>
+        <partial name="_BranchField" model="(Model.Branches, Model.BranchId, Model.CanChooseBranch)" />
         <div class="field wide">
             <label class="check"><input asp-for="IsAdmin" /> @Html.DisplayNameFor(m => m.IsAdmin)</label>
             <label class="check"><input asp-for="IsActive" /> @Html.DisplayNameFor(m => m.IsActive)</label>

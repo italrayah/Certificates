@@ -151,6 +151,7 @@ public sealed class MailController(CertificatesDbContext db, MailQueue queue, Ce
             catch (InvalidOperationException ex) { error = ex.Message; }
             catch (Exception) { error = "The file could not be read. Make sure it is an Excel .xlsx file."; }
         }
+        if (!await db.ImportBatches.AnyAsync(b => b.Id == batchId, ct)) return NotFound(); // not this branch's import
         if (error is not null)
         {
             TempData["Error"] = error;
@@ -163,6 +164,7 @@ public sealed class MailController(CertificatesDbContext db, MailQueue queue, Ce
     [HttpPost]
     public async Task<IActionResult> ConfirmEmails(int batchId, string rowsJson, CancellationToken ct)
     {
+        if (!await db.ImportBatches.AnyAsync(b => b.Id == batchId, ct)) return NotFound();
         List<EmailSheetRow> rows;
         try
         {

@@ -57,6 +57,8 @@ public class TrainingPeriodTests
         ws.Cell(3, 1).Value = "Sara Ahmed"; ws.Cell(3, 2).Value = "29063400123"; ws.Cell(3, 3).Value = "Egypt"; // no dates
         ws.Cell(4, 1).Value = "Omar Ali"; ws.Cell(4, 2).Value = "29063400999"; ws.Cell(4, 3).Value = "Qatar";
         ws.Cell(4, 4).Value = "soon";
+        ws.Cell(1, 6).Value = "Name (Arabic)";
+        ws.Cell(2, 6).Value = "علي خان"; ws.Cell(3, 6).Value = "سارة أحمد"; ws.Cell(4, 6).Value = "عمر علي";
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         ms.Position = 0;
@@ -77,6 +79,6 @@ public class TrainingPeriodTests
     {
         using var wb = new XLWorkbook(new MemoryStream(ExcelImport.Template()));
         var ws = wb.Worksheet(1);
-        Assert.Equal(["Name", "QID", "Nationality", "Training From", "Training To"], Enumerable.Range(1, 5).Select(c => ws.Cell(1, c).GetString()));
+        Assert.Equal(["Name", "Name (Arabic)", "QID", "Nationality", "Training From", "Training To"], Enumerable.Range(1, 6).Select(c => ws.Cell(1, c).GetString()));
     }
 }

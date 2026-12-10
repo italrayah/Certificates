@@ -88,13 +88,14 @@
 
 <div class="table-wrap">
     <table>
-        <thead><tr><th>Row</th><th>Name</th><th>QID</th><th>Nationality</th>@if (Model.AnyOwnPeriod) { <th>Training (from sheet)</th> }<th>Check</th></tr></thead>
+        <thead><tr><th>Row</th><th>Name</th><th>Name (Arabic)</th><th>QID</th><th>Nationality</th>@if (Model.AnyOwnPeriod) { <th>Training (from sheet)</th> }<th>Check</th></tr></thead>
         <tbody>
         @foreach (var r in Model.Rows)
         {
             <tr style="@(!r.IsValid ? "background:#fef3f2" : r.AlreadyIssued ? "background:#fffaeb" : "")">
                 <td>@r.RowNumber</td>
                 <td>@r.Name</td>
+                <td dir="rtl" style="text-align:right">@r.NameAr</td>
                 <td>@r.QatarId</td>
                 <td>@r.Nationality</td>
                 @if (Model.AnyOwnPeriod)

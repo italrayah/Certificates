@@ -6,6 +6,7 @@ public sealed class ImportRow
 {
     public int RowNumber { get; set; }
     public string Name { get; set; } = "";
+    public string NameAr { get; set; } = "";
     public string QatarId { get; set; } = "";
     public string Nationality { get; set; } = "";
 
@@ -23,21 +24,22 @@ public sealed class ImportRow
     public bool IsValid => Errors.Count == 0;
 }
 
-/// <summary>Reads Name / QID / Nationality rows from an Excel (.xlsx) sheet, and makes the blank template.</summary>
+/// <summary>Reads Name / Name (Arabic) / QID / Nationality rows from an Excel (.xlsx) sheet, and makes the blank template.</summary>
 public static class ExcelImport
 {
     public const int MaxRows = 1000;
 
-    private static readonly string[] NameHeaders = ["name", "student name", "full name", "trainee name", "student", "الاسم", "اسم الطالب"];
+    private static readonly string[] NameHeaders = ["name", "name (english)", "english name", "name english", "name in english", "student name", "full name", "trainee name", "student", "الاسم", "اسم الطالب"];
+    private static readonly string[] NameArHeaders = ["name (arabic)", "arabic name", "name arabic", "name in arabic", "name ar", "الاسم بالعربي", "الاسم بالعربية", "الاسم (عربي)", "الاسم العربي", "اسم الطالب بالعربي"];
     private static readonly string[] QidHeaders = ["qid", "qatar id", "qid no", "qid number", "qatar id no", "id", "id no", "id number", "رقم البطاقة", "الرقم الشخصي"];
     private static readonly string[] NationalityHeaders = ["nationality", "country", "الجنسية"];
     private static readonly string[] FromHeaders = ["training from", "from", "from date", "start", "start date", "training start", "من"];
     private static readonly string[] ToHeaders = ["training to", "to", "to date", "end", "end date", "training end", "إلى", "الى"];
 
     /// <summary>
-    /// Reads the first sheet. Columns are found by their headings (Name, QID, Nationality, in any order) in the
-    /// first 5 rows; without headings, columns A, B, C are used from row 1. Optional "Training From" / "Training To"
-    /// columns give a student their own training period. Empty rows are skipped.
+    /// Reads the first sheet. Columns are found by their headings (Name, Name (Arabic), QID, Nationality, in any
+    /// order) in the first 5 rows; without headings, columns A, B, C are used from row 1 (and there is no Arabic name).
+    /// Optional "Training From" / "Training To" columns give a student their own training period. Empty rows are skipped.
     /// </summary>
     public static List<ImportRow> Read(Stream stream)
     {
@@ -47,15 +49,16 @@ public static class ExcelImport
         if (used is null) return [];
 
         int lastRow = used.LastRow().RowNumber(), lastCol = used.LastColumn().ColumnNumber();
-        int nameCol = 1, qidCol = 2, natCol = 3, fromCol = 0, toCol = 0, firstDataRow = 1;
+        int nameCol = 1, nameArCol = 0, qidCol = 2, natCol = 3, fromCol = 0, toCol = 0, firstDataRow = 1;
 
         for (var r = 1; r <= Math.Min(5, lastRow); r++)
         {
-            int n = 0, q = 0, t = 0, f = 0, e = 0;
+            int n = 0, a = 0, q = 0, t = 0, f = 0, e = 0;
             for (var c = 1; c <= lastCol; c++)
             {
                 var h = Normalize(CellText(ws.Cell(r, c)));
-                if (n == 0 && NameHeaders.Contains(h)) n = c;
+                if (a == 0 && NameArHeaders.Contains(h)) a = c;
+                else if (n == 0 && NameHeaders.Contains(h)) n = c;
                 else if (q == 0 && QidHeaders.Contains(h)) q = c;
                 else if (t == 0 && NationalityHeaders.Contains(h)) t = c;
                 else if (f == 0 && FromHeaders.Contains(h)) f = c;
@@ -63,7 +66,7 @@ public static class ExcelImport
             }
             if (n > 0 && q > 0 && t > 0)
             {
-                (nameCol, qidCol, natCol, fromCol, toCol, firstDataRow) = (n, q, t, f, e, r + 1);
+                (nameCol, nameArCol, qidCol, natCol, fromCol, toCol, firstDataRow) = (n, a, q, t, f, e, r + 1);
                 break;
             }
         }
@@ -72,13 +75,14 @@ public static class ExcelImport
         for (var r = firstDataRow; r <= lastRow; r++)
         {
             var name = CellText(ws.Cell(r, nameCol));
+            var nameAr = nameArCol > 0 ? CellText(ws.Cell(r, nameArCol)) : "";
             var qid = CellText(ws.Cell(r, qidCol));
             var nat = CellText(ws.Cell(r, natCol));
-            if (name.Length == 0 && qid.Length == 0 && nat.Length == 0) continue;
+            if (name.Length == 0 && nameAr.Length == 0 && qid.Length == 0 && nat.Length == 0) continue;
 
             rows.Add(new ImportRow
             {
-                RowNumber = r, Name = name, QatarId = qid, Nationality = nat,
+                RowNumber = r, Name = name, NameAr = nameAr, QatarId = qid, Nationality = nat,
                 FromText = fromCol > 0 ? DateCellText(ws.Cell(r, fromCol)) : "",
                 ToText = toCol > 0 ? DateCellText(ws.Cell(r, toCol)) : "",
             });
@@ -95,10 +99,13 @@ public static class ExcelImport
         {
             row.Errors.Clear();
             row.Name = CertificateRules.NormalizeText(row.Name);
+            row.NameAr = CertificateRules.NormalizeArabicName(row.NameAr);
             row.Nationality = CertificateRules.NormalizeText(row.Nationality);
             var qid = CertificateRules.NormalizeQatarId(row.QatarId);
             if (row.Name.Length == 0) row.Errors.Add("Name is missing");
             else if (row.Name.Length > 150) row.Errors.Add("Name is longer than 150 characters");
+            if (row.NameAr.Length == 0) row.Errors.Add("Arabic name is missing");
+            else if (CertificateRules.CheckArabicName(row.NameAr) is { } arError) row.Errors.Add(arError.TrimEnd('.'));
             if (row.QatarId.Trim().Length == 0) row.Errors.Add("QID is missing");
             else if (!CertificateRules.IsValidQatarId(qid)) row.Errors.Add("QID must be 11 digits");
             else row.QatarId = qid;
@@ -131,25 +138,29 @@ public static class ExcelImport
         using var wb = new XLWorkbook();
         var ws = wb.Worksheets.Add("Students");
         ws.Cell(1, 1).Value = "Name";
-        ws.Cell(1, 2).Value = "QID";
-        ws.Cell(1, 3).Value = "Nationality";
-        ws.Cell(1, 4).Value = "Training From";
-        ws.Cell(1, 5).Value = "Training To";
-        var header = ws.Range(1, 1, 1, 3);
+        ws.Cell(1, 2).Value = "Name (Arabic)";
+        ws.Cell(1, 3).Value = "QID";
+        ws.Cell(1, 4).Value = "Nationality";
+        ws.Cell(1, 5).Value = "Training From";
+        ws.Cell(1, 6).Value = "Training To";
+        var header = ws.Range(1, 1, 1, 4);
         header.Style.Font.Bold = true;
         header.Style.Fill.BackgroundColor = XLColor.FromHtml("#6A1A33");
         header.Style.Font.FontColor = XLColor.White;
-        var optional = ws.Range(1, 4, 1, 5);
+        var optional = ws.Range(1, 5, 1, 6);
         optional.Style.Font.Bold = true;
         optional.Style.Fill.BackgroundColor = XLColor.FromHtml("#F07A26");
         optional.Style.Font.FontColor = XLColor.White;
-        ws.Cell(1, 4).CreateComment().AddText("Optional. Leave empty to use the training period typed on the check page for everyone.");
-        ws.Column(1).Width = 45;
-        ws.Column(2).Width = 18;
-        ws.Column(2).Style.NumberFormat.Format = "@";
-        ws.Column(3).Width = 22;
-        ws.Columns(4, 5).Width = 16;
-        ws.Columns(4, 5).Style.NumberFormat.Format = "dd/mm/yyyy";
+        ws.Cell(1, 2).CreateComment().AddText("The student's name in Arabic letters, as it should be printed on the certificate.");
+        ws.Cell(1, 5).CreateComment().AddText("Optional. Leave empty to use the training period typed on the check page for everyone.");
+        ws.Column(1).Width = 40;
+        ws.Column(2).Width = 34;
+        ws.Column(2).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+        ws.Column(3).Width = 18;
+        ws.Column(3).Style.NumberFormat.Format = "@";
+        ws.Column(4).Width = 22;
+        ws.Columns(5, 6).Width = 16;
+        ws.Columns(5, 6).Style.NumberFormat.Format = "dd/mm/yyyy";
         ws.SheetView.FreezeRows(1);
 
         using var ms = new MemoryStream();

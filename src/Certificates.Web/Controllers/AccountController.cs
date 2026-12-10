@@ -39,6 +39,7 @@ public sealed class AccountController(AccountService accounts) : Controller
             new("display_name", user.DisplayName),
         };
         if (user.IsAdmin) claims.Add(new Claim(ClaimTypes.Role, "Admin"));
+        if (user.BranchId is { } branchId) claims.Add(new Claim(BranchScope.ClaimType, branchId.ToString()));
 
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));

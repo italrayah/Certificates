@@ -11,6 +11,11 @@
         : single is not null ? $"{single.Number} - {single.PersonName}.pdf" : $"Certificates {batch!.FirstNumber}-{batch.LastNumber}.pdf";
     pdfName = string.Concat(pdfName.Split(System.IO.Path.GetInvalidFileNameChars()));
     var showMail = !isPublic && Model.MailEnabled && (single is { IsRevoked: false } || batch is not null);
+    // A page holds certificates of one branch; its design decides the sheet's look, fonts and the logo.
+    var designs = Model.Sheets.Select(s => s.Design).DistinctBy(d => d.Key).ToList();
+    var brandBranch = Model.Sheets[0].Branch;
+    // The toolbar and email box take the colours of the certificate's branch (Dallah: navy and gold).
+    var theme = designs[0].Theme;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -22,21 +27,28 @@
         <meta name="robots" content="noindex, nofollow" />
     }
     <title>@title</title>
-    <link rel="icon" href="~/icons/favicon-32.png" sizes="32x32" />
-    <meta name="theme-color" content="#6a1a33" />
+    <link rel="icon" href="~/icons/favicon-32.png" sizes="32x32" asp-append-version="true" />
+    <meta name="theme-color" content="@designs[0].ThemeColor" />
     @if (!isPublic)
     {
-        <link rel="manifest" href="~/manifest.webmanifest" />
-        <link rel="apple-touch-icon" href="~/icons/apple-touch-icon.png" />
+        <link rel="manifest" href="~/manifest.webmanifest" asp-append-version="true" />
+        <link rel="apple-touch-icon" href="~/icons/apple-touch-icon.png" asp-append-version="true" />
     }
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     @* crossorigin lets "Download PDF" read the font list and embed the same fonts in the PDF *@
-    <link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700&family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@1,500&family=Poppins:wght@400;600;700&display=swap" />
+    @foreach (var d in designs)
+    {
+        <link rel="stylesheet" crossorigin="anonymous" href="@d.FontsUrl" />
+    }
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/certificate.css" asp-append-version="true" />
+    @foreach (var d in designs.Where(d => d.Stylesheet != CertificateDesigns.BaseStylesheet))
+    {
+        <link rel="stylesheet" href="@Url.Content(d.Stylesheet)" asp-append-version="true" />
+    }
 </head>
-<body class="print-page">
+<body class="print-page@(theme is null ? "" : " " + theme)">
 
 <div class="toolbar no-print">
     <div class="toolbar-left">
@@ -48,7 +60,7 @@
                     <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span>All certificates</span>
                 </a>
             }
-            <span class="tb-brand"><span class="tb-logo"><img src="~/images/logo.png" alt="" /></span><b>Al Rayah Driving School</b></span>
+            <span class="tb-brand"><span class="tb-logo@(designs[0].LogoWide ? " wide" : "")"><img src="@Url.Content(designs[0].Logo)" alt="" /></span><b>@brandBranch.NameEn</b></span>
         }
         else
         {
@@ -176,8 +188,8 @@
 
 @foreach (var sheet in Model.Sheets)
 {
-    @* full path: this view is also used by the email link page (PublicController) *@
-    <partial name="~/Views/Certificates/_Sheet.cshtml" model="sheet" />
+    @* the branch's design (full path: this view is also used by the email link page, PublicController) *@
+    <partial name="@sheet.Design.Partial" model="sheet" />
 }
 
 @if (!isPublic && single is not null && Model.IsAdmin && !single.IsRevoked)

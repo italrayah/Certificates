@@ -30,6 +30,9 @@ namespace Certificates.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedUtc")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -61,10 +64,66 @@ namespace Certificates.Web.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
                     b.HasIndex("UserName")
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("Certificates.Web.Data.Branch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Design")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("NumberPrefix")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NumberPrefix")
+                        .IsUnique();
+
+                    b.ToTable("Branches");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            CreatedUtc = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Design = "TemplateB",
+                            NameAr = "مدرسة الراية للسواقة",
+                            NameEn = "Al Rayah Driving School",
+                            NumberPrefix = "RDSC"
+                        });
                 });
 
             modelBuilder.Entity("Certificates.Web.Data.Certificate", b =>
@@ -75,8 +134,19 @@ namespace Certificates.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("BranchId")
+                        .HasColumnType("int");
+
                     b.Property<int>("CertificateTypeId")
                         .HasColumnType("int");
+
+                    b.Property<string>("CourseDetailsAr")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("CourseDetailsEn")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("CourseNameAr")
                         .IsRequired()
@@ -117,6 +187,10 @@ namespace Certificates.Web.Data.Migrations
 
                     b.Property<string>("PersonName")
                         .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("PersonNameAr")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
@@ -166,10 +240,10 @@ namespace Certificates.Web.Data.Migrations
 
                     b.HasIndex("RevokedByUserId");
 
-                    b.HasIndex("Serial")
+                    b.HasIndex("VerifyCode")
                         .IsUnique();
 
-                    b.HasIndex("VerifyCode")
+                    b.HasIndex("BranchId", "Serial")
                         .IsUnique();
 
                     b.ToTable("Certificates");
@@ -183,10 +257,21 @@ namespace Certificates.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("BranchId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedUtc")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("DetailsAr")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("DetailsEn")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -203,7 +288,7 @@ namespace Certificates.Web.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("NameEn")
+                    b.HasIndex("BranchId", "NameEn")
                         .IsUnique();
 
                     b.ToTable("CertificateTypes");
@@ -216,6 +301,9 @@ namespace Certificates.Web.Data.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BranchId")
+                        .HasColumnType("int");
 
                     b.Property<int>("CertificateTypeId")
                         .HasColumnType("int");
@@ -248,6 +336,8 @@ namespace Certificates.Web.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
                     b.HasIndex("CertificateTypeId");
 
                     b.HasIndex("CreatedByUserId");
@@ -264,6 +354,9 @@ namespace Certificates.Web.Data.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BranchId")
                         .HasColumnType("int");
 
                     b.Property<int>("CertificateCount")
@@ -317,6 +410,8 @@ namespace Certificates.Web.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
                     b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("ImportBatchId");
@@ -366,8 +461,24 @@ namespace Certificates.Web.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Certificates.Web.Data.AppUser", b =>
+                {
+                    b.HasOne("Certificates.Web.Data.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Branch");
+                });
+
             modelBuilder.Entity("Certificates.Web.Data.Certificate", b =>
                 {
+                    b.HasOne("Certificates.Web.Data.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Certificates.Web.Data.CertificateType", "CertificateType")
                         .WithMany()
                         .HasForeignKey("CertificateTypeId")
@@ -390,6 +501,8 @@ namespace Certificates.Web.Data.Migrations
                         .HasForeignKey("RevokedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.Navigation("Branch");
+
                     b.Navigation("CertificateType");
 
                     b.Navigation("CreatedBy");
@@ -397,8 +510,23 @@ namespace Certificates.Web.Data.Migrations
                     b.Navigation("ImportBatch");
                 });
 
+            modelBuilder.Entity("Certificates.Web.Data.CertificateType", b =>
+                {
+                    b.HasOne("Certificates.Web.Data.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Certificates.Web.Data.ImportBatch", b =>
                 {
+                    b.HasOne("Certificates.Web.Data.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Certificates.Web.Data.CertificateType", "CertificateType")
                         .WithMany()
                         .HasForeignKey("CertificateTypeId")
@@ -418,6 +546,12 @@ namespace Certificates.Web.Data.Migrations
 
             modelBuilder.Entity("Certificates.Web.Data.MailOut", b =>
                 {
+                    b.HasOne("Certificates.Web.Data.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Certificates.Web.Data.AppUser", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")

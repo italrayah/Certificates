@@ -7,7 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Certificates.Web.Controllers;
 
-public sealed class CertificatesController(CertificatesDbContext db, CertificateService certificates, Microsoft.Extensions.Options.IOptions<Certificates.Web.Services.Mail.MailOptions> mail) : Controller
+/// <summary>
+/// Issuing, history and printing. Everything here is limited to the signed-in user's branch by the database filter,
+/// so a certificate of another branch is "not found".
+/// </summary>
+public sealed class CertificatesController(CertificatesDbContext db, CertificateService certificates, BranchDirectory branches,
+    Microsoft.Extensions.Options.IOptions<Certificates.Web.Services.Mail.MailOptions> mail) : Controller
 {
     private const int PageSize = 50;
 
@@ -35,7 +40,9 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
             Filter = filter, Page = page, PageSize = PageSize, TotalCount = total,
             Items = await ToRowsAsync(items, ct),
             Types = await db.CertificateTypes.AsNoTracking().OrderBy(t => t.NameEn).ToListAsync(ct),
-            Users = await db.Users.AsNoTracking().OrderBy(u => u.DisplayName).ToListAsync(ct),
+            // Only people who issued certificates in this branch (admins of all branches may have issued in several).
+            Users = await db.Users.AsNoTracking().Where(u => db.Certificates.Any(c => c.CreatedByUserId == u.Id))
+                .OrderBy(u => u.DisplayName).ToListAsync(ct),
             StatTotal = await all.CountAsync(c => !c.IsRevoked, ct),
             StatToday = await all.CountAsync(c => !c.IsRevoked && c.CreatedUtc >= todayUtc, ct),
             StatMonth = await all.CountAsync(c => !c.IsRevoked && c.CreatedUtc >= monthUtc, ct),
@@ -53,13 +60,14 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
         var rows = await ToRowsAsync(items, ct);
         string Verify(string code) => certificates.VerifyUrl(code, Request);
 
+        var branch = await certificates.BranchAsync(ct);
         var stamp = CertificateHistory.ToLocal(DateTime.UtcNow, certificates.Zone).ToString("yyyy-MM-dd_HHmm");
         if (format == "csv")
-            return File(CertificateHistory.ToCsv(rows, Verify), "text/csv; charset=utf-8", $"Certificates_{stamp}.csv");
+            return File(CertificateHistory.ToCsv(rows, Verify), "text/csv; charset=utf-8", $"Certificates_{branch.NumberPrefix}_{stamp}.csv");
 
-        var summary = await DescribeAsync(filter, ct);
+        var summary = $"{branch.NameEn}: {await DescribeAsync(filter, ct)}";
         return File(CertificateHistory.ToXlsx(rows, Verify, summary),
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Certificates_{stamp}.xlsx");
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Certificates_{branch.NumberPrefix}_{stamp}.xlsx");
     }
 
     private async Task<List<HistoryRow>> ToRowsAsync(List<Certificate> items, CancellationToken ct)
@@ -112,6 +120,9 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
         var qid = CertificateRules.NormalizeQatarId(model.QatarId);
         if (!string.IsNullOrWhiteSpace(model.QatarId) && !CertificateRules.IsValidQatarId(qid))
             ModelState.AddModelError(nameof(model.QatarId), "QID must be 11 digits.");
+        model.PersonNameAr = CertificateRules.NormalizeArabicName(model.PersonNameAr);
+        if (model.PersonNameAr.Length > 0 && CertificateRules.CheckArabicName(model.PersonNameAr) is { } nameError)
+            ModelState.AddModelError(nameof(model.PersonNameAr), nameError);
         if (model.IssueDate is { } date && certificates.CheckIssueDate(date) is { } dateError)
             ModelState.AddModelError(nameof(model.IssueDate), dateError);
         else if (model is { IssueDate: { } issueDate, TrainingFrom: not null, TrainingTo: not null }
@@ -134,7 +145,7 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
         try
         {
             var cert = await certificates.IssueAsync(
-                new IssueRequest(model.CertificateTypeId!.Value, model.PersonName, model.QatarId, model.Nationality,
+                new IssueRequest(model.CertificateTypeId!.Value, model.PersonName, model.PersonNameAr, model.QatarId, model.Nationality,
                     model.TrainingFrom!.Value, model.TrainingTo!.Value, model.IssueDate),
                 User.GetUserId(), ct);
             TempData["Success"] = $"Certificate {cert.Number} issued.";
@@ -154,7 +165,7 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
     {
         var cert = await db.Certificates.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, ct);
         if (cert is null) return NotFound();
-        return View(nameof(Print), new PrintViewModel { Sheets = [Sheet(cert)], IsAdmin = User.IsInRole("Admin"), MailEnabled = mail.Value.Enabled });
+        return View(nameof(Print), new PrintViewModel { Sheets = await SheetsAsync([cert], ct), IsAdmin = User.IsInRole("Admin"), MailEnabled = mail.Value.Enabled });
     }
 
     /// <summary>All certificates of one Excel import, one page each, to print in one go.</summary>
@@ -167,7 +178,7 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
             .Where(c => c.ImportBatchId == id && (includeCancelled || !c.IsRevoked))
             .OrderBy(c => c.Serial).ToListAsync(ct);
         if (certs.Count == 0) return RedirectToAction(nameof(Index), new { batchId = id });
-        return View(nameof(Print), new PrintViewModel { Sheets = certs.Select(Sheet).ToList(), Batch = batch, IsAdmin = User.IsInRole("Admin"), MailEnabled = mail.Value.Enabled });
+        return View(nameof(Print), new PrintViewModel { Sheets = await SheetsAsync(certs, ct), Batch = batch, IsAdmin = User.IsInRole("Admin"), MailEnabled = mail.Value.Enabled });
     }
 
     /// <summary>
@@ -202,7 +213,7 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
         // Same page layout the email link uses: just the certificates, Print and Download PDF.
         return View(nameof(Print), new PrintViewModel
         {
-            Sheets = certs.Select(Sheet).ToList(),
+            Sheets = await SheetsAsync(certs, ct),
             IsPublic = true,
             Heading = $"{certs.Count} selected certificate{(certs.Count == 1 ? "" : "s")}",
             PdfFileName = string.Concat(name.Split(Path.GetInvalidFileNameChars())),
@@ -210,24 +221,30 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
         });
     }
 
-    private SheetViewModel Sheet(Certificate c)
+    private async Task<List<SheetViewModel>> SheetsAsync(IEnumerable<Certificate> certs, CancellationToken ct)
     {
-        var url = certificates.VerifyUrl(c.VerifyCode, Request);
-        return new SheetViewModel(c, QrCodes.Svg(url), url);
+        var sheets = new List<SheetViewModel>();
+        foreach (var c in certs)
+        {
+            var url = certificates.VerifyUrl(c.VerifyCode, Request);
+            sheets.Add(new SheetViewModel(c, await branches.GetAsync(c.BranchId, ct), QrCodes.Svg(url), url));
+        }
+        return sheets;
     }
 
     [HttpPost, Authorize(Policy = "Admin")]
     public async Task<IActionResult> Revoke(int id, string? reason, CancellationToken ct)
     {
-        await certificates.RevokeAsync(id, User.GetUserId(), reason, ct);
+        if (!await certificates.RevokeAsync(id, User.GetUserId(), reason, ct)) return NotFound();
         TempData["Success"] = "Certificate cancelled. Scanning its QR code now shows it as cancelled.";
         return RedirectToAction(nameof(Print), new { id });
     }
 
     private async Task FillAsync(IssueViewModel model, CancellationToken ct)
     {
+        var branch = await certificates.BranchAsync(ct);
         model.Types = await db.CertificateTypes.AsNoTracking().Where(t => t.IsActive).OrderBy(t => t.NameEn).ToListAsync(ct);
-        model.NextNumber = certificates.Format(await certificates.GetNextSerialAsync(ct));
+        model.NextNumber = certificates.Format(branch, await certificates.GetNextSerialAsync(branch, ct));
         model.DefaultIssueDate = certificates.IssueDateForNow();
         model.NationalitySuggestions = await db.Certificates.AsNoTracking()
             .Select(c => c.Nationality).Distinct().OrderBy(n => n).Take(300).ToListAsync(ct);

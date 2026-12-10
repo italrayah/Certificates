@@ -2,6 +2,10 @@
 @{
     Layout = null;
     var c = Model.Certificate;
+    var school = Model.Branch.NameEn;
+    var schoolAr = Model.Branch.NameAr;
+    var logo = Url.Content(CertificateDesigns.Get(Model.Branch.Design).Logo);
+    var theme = CertificateDesigns.Get(Model.Branch.Design).Theme; // the issuing branch's colours
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -9,8 +13,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Certificate check · Al Rayah Driving School</title>
-    <link rel="icon" href="~/images/logo.png" />
+    <title>Certificate check · @school</title>
+    <link rel="icon" href="@logo" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <style>
         .verify { max-width: 520px; margin: 24px auto; padding: 0 16px; }
@@ -26,14 +30,14 @@
         dd .ar { display: block; font-weight: 500; color: var(--muted); }
     </style>
 </head>
-<body>
+<body class="@theme">
 <div class="verify">
     <div class="card">
-        <img class="logo" src="~/images/logo.png" alt="Al Rayah Driving School" />
+        <img class="logo" src="@logo" alt="@school" />
         @if (c is null)
         {
             <div class="status bad"><span class="dot">✕</span>Certificate not found</div>
-            <p class="muted">This code does not match any certificate issued by Al Rayah Driving School.<br />
+            <p class="muted">This code does not match any certificate issued by @school.<br />
                 <span dir="rtl">لم يتم العثور على هذه الشهادة.</span></p>
         }
         else
@@ -41,18 +45,18 @@
             if (c.IsRevoked)
             {
                 <div class="status bad"><span class="dot">✕</span>Certificate cancelled</div>
-                <p class="muted">This certificate was cancelled by Al Rayah Driving School and is not valid.<br />
+                <p class="muted">This certificate was cancelled by @school and is not valid.<br />
                     <span dir="rtl">هذه الشهادة ملغاة وغير صالحة.</span></p>
             }
             else
             {
                 <div class="status ok"><span class="dot">✓</span>Valid certificate</div>
-                <p class="muted">Issued by Al Rayah Driving School.<br /><span dir="rtl">شهادة صادرة من مدرسة الراية للسواقة.</span></p>
+                <p class="muted">Issued by @school.<br /><span dir="rtl">شهادة صادرة من @schoolAr.</span></p>
             }
             <dl>
                 <dt>Certificate No</dt><dd>@c.Number</dd>
                 <dt>Certificate</dt><dd>@c.CourseNameEn<span class="ar" dir="rtl">@c.CourseNameAr</span></dd>
-                <dt>Name</dt><dd>@c.PersonName</dd>
+                <dt>Name</dt><dd>@c.PersonName@if (c.PersonNameAr is { Length: > 0 } ar) { <span class="ar" dir="rtl">@ar</span> }</dd>
                 <dt>QID</dt><dd>@Model.MaskedQatarId</dd>
                 <dt>Nationality</dt><dd>@c.Nationality</dd>
                 @if (c is { TrainingFrom: { } from, TrainingTo: { } to })

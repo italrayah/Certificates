@@ -1,0 +1,24 @@
+@model (List<Branch> Branches, int? BranchId, bool CanChoose)
+@* Branch of a login. Only admins of all branches choose it; "All branches" is only for admins. *@
+@if (Model.CanChoose)
+{
+    <div class="field wide">
+        <label for="BranchId">Branch</label>
+        <select id="BranchId" name="BranchId">
+            @foreach (var b in Model.Branches)
+            {
+                <option value="@b.Id" selected="@(Model.BranchId == b.Id)">@b.NameEn</option>
+            }
+            <option value="" selected="@(Model.BranchId is null)">All branches (admins only: switch between branches, manage branches)</option>
+        </select>
+        <span class="muted small">The login sees only this branch's certificates, types, imports and emails.</span>
+        <span class="field-validation-error" data-valmsg-for="BranchId"></span>
+    </div>
+}
+else
+{
+    <div class="field wide">
+        <label>Branch</label>
+        <div>@(Model.BranchId is { } id ? Model.Branches.FirstOrDefault(b => b.Id == id)?.NameEn : "All branches")</div>
+    </div>
+}

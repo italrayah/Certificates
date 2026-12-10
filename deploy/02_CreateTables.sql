@@ -361,3 +361,253 @@ END;
 
 COMMIT;
 GO
+
+-- Branches (2026-12-10): each branch with its own types, numbers and design; Arabic name on certificates.
+-- Everything that exists goes to branch 1 (Al Rayah). The portal applies this itself on start.
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    DROP INDEX [IX_CertificateTypes_NameEn] ON [CertificateTypes];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    DROP INDEX [IX_Certificates_Serial] ON [Certificates];
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    ALTER TABLE [Users] ADD [BranchId] int NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    ALTER TABLE [MailOuts] ADD [BranchId] int NOT NULL DEFAULT 1;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    ALTER TABLE [ImportBatches] ADD [BranchId] int NOT NULL DEFAULT 1;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    ALTER TABLE [CertificateTypes] ADD [BranchId] int NOT NULL DEFAULT 1;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    ALTER TABLE [Certificates] ADD [BranchId] int NOT NULL DEFAULT 1;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    ALTER TABLE [Certificates] ADD [PersonNameAr] nvarchar(150) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    CREATE TABLE [Branches] (
+        [Id] int NOT NULL IDENTITY,
+        [NameEn] nvarchar(150) NOT NULL,
+        [NameAr] nvarchar(150) NOT NULL,
+        [NumberPrefix] varchar(10) NOT NULL,
+        [Design] varchar(40) NOT NULL,
+        [CreatedUtc] datetime2 NOT NULL DEFAULT (SYSUTCDATETIME()),
+        CONSTRAINT [PK_Branches] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'CreatedUtc', N'Design', N'NameAr', N'NameEn', N'NumberPrefix') AND [object_id] = OBJECT_ID(N'[Branches]'))
+        SET IDENTITY_INSERT [Branches] ON;
+    EXEC(N'INSERT INTO [Branches] ([Id], [CreatedUtc], [Design], [NameAr], [NameEn], [NumberPrefix])
+    VALUES (1, ''2026-12-10T00:00:00.0000000Z'', ''TemplateB'', N''مدرسة الراية للسواقة'', N''Al Rayah Driving School'', ''RDSC'')');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'CreatedUtc', N'Design', N'NameAr', N'NameEn', N'NumberPrefix') AND [object_id] = OBJECT_ID(N'[Branches]'))
+        SET IDENTITY_INSERT [Branches] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    UPDATE [Users] SET [BranchId] = 1 WHERE [IsAdmin] = 0;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    CREATE INDEX [IX_Users_BranchId] ON [Users] ([BranchId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    CREATE INDEX [IX_MailOuts_BranchId] ON [MailOuts] ([BranchId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    CREATE INDEX [IX_ImportBatches_BranchId] ON [ImportBatches] ([BranchId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_CertificateTypes_BranchId_NameEn] ON [CertificateTypes] ([BranchId], [NameEn]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Certificates_BranchId_Serial] ON [Certificates] ([BranchId], [Serial]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Branches_NumberPrefix] ON [Branches] ([NumberPrefix]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    ALTER TABLE [Certificates] ADD CONSTRAINT [FK_Certificates_Branches_BranchId] FOREIGN KEY ([BranchId]) REFERENCES [Branches] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    ALTER TABLE [CertificateTypes] ADD CONSTRAINT [FK_CertificateTypes_Branches_BranchId] FOREIGN KEY ([BranchId]) REFERENCES [Branches] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    ALTER TABLE [ImportBatches] ADD CONSTRAINT [FK_ImportBatches_Branches_BranchId] FOREIGN KEY ([BranchId]) REFERENCES [Branches] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    ALTER TABLE [MailOuts] ADD CONSTRAINT [FK_MailOuts_Branches_BranchId] FOREIGN KEY ([BranchId]) REFERENCES [Branches] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    ALTER TABLE [Users] ADD CONSTRAINT [FK_Users_Branches_BranchId] FOREIGN KEY ([BranchId]) REFERENCES [Branches] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210081326_Branches'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210081326_Branches', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
+-- Course details (2026-12-10): optional detail lines per certificate type (printed by the Dallah design).
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210084859_CourseDetails'
+)
+BEGIN
+    ALTER TABLE [CertificateTypes] ADD [DetailsAr] nvarchar(300) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210084859_CourseDetails'
+)
+BEGIN
+    ALTER TABLE [CertificateTypes] ADD [DetailsEn] nvarchar(300) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210084859_CourseDetails'
+)
+BEGIN
+    ALTER TABLE [Certificates] ADD [CourseDetailsAr] nvarchar(300) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210084859_CourseDetails'
+)
+BEGIN
+    ALTER TABLE [Certificates] ADD [CourseDetailsEn] nvarchar(300) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261210084859_CourseDetails'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261210084859_CourseDetails', N'10.0.15');
+END;
+
+COMMIT;
+GO

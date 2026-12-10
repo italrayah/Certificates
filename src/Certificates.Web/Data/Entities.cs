@@ -1,5 +1,31 @@
 namespace Certificates.Web.Data;
 
+/// <summary>
+/// A branch of the school with its own certificates: own certificate types, own number series (prefix), own design
+/// and own staff. Branches never see each other's certificates.
+/// </summary>
+public sealed class Branch
+{
+    /// <summary>Al Rayah Driving School, the branch every certificate issued before branches existed belongs to.</summary>
+    public const int MainId = 1;
+
+    public int Id { get; set; }
+    public string NameEn { get; set; } = "";
+    public string NameAr { get; set; } = "";
+
+    /// <summary>Start of every certificate number of this branch, e.g. RDSC → RDSC000025. Different for each branch.</summary>
+    public string NumberPrefix { get; set; } = "";
+
+    /// <summary>Which certificate design this branch prints (a key of <see cref="Services.CertificateDesigns"/>).</summary>
+    public string Design { get; set; } = "";
+
+    public DateTime CreatedUtc { get; set; }
+
+    /// <summary>Row in NumberCounters holding this branch's next number. The main branch keeps its original row.</summary>
+    public static string CounterName(int branchId) =>
+        branchId == MainId ? CertificatesDbContext.CertificateCounter : $"{CertificatesDbContext.CertificateCounter}:{branchId}";
+}
+
 /// <summary>A portal login. Admins manage certificate types, users and settings; staff issue and print.</summary>
 public sealed class AppUser
 {
@@ -11,14 +37,30 @@ public sealed class AppUser
     public bool IsActive { get; set; } = true;
     public DateTime CreatedUtc { get; set; }
     public DateTime? LastLoginUtc { get; set; }
+
+    /// <summary>
+    /// The branch this login works in; it sees only that branch. Empty only for admins of all branches, who switch
+    /// between branches in the top bar.
+    /// </summary>
+    public int? BranchId { get; set; }
+    public Branch? Branch { get; set; }
 }
 
-/// <summary>A kind of certificate, e.g. "Defensive Driving Course (Motorcycle)". Kept by admins.</summary>
+/// <summary>A kind of certificate, e.g. "Defensive Driving Course (Motorcycle)". Kept by admins, per branch.</summary>
 public sealed class CertificateType
 {
     public int Id { get; set; }
+    public int BranchId { get; set; }
     public string NameEn { get; set; } = "";
     public string NameAr { get; set; } = "";
+
+    /// <summary>
+    /// Optional lines about the course (e.g. "Training duration: 4 hours (one day)" / "Training format: Theory-based"),
+    /// one per line, printed by designs that have a place for them (Dallah). Copied onto each certificate when issued.
+    /// </summary>
+    public string? DetailsEn { get; set; }
+    public string? DetailsAr { get; set; }
+
     public bool IsActive { get; set; } = true;
     public DateTime CreatedUtc { get; set; }
 }
@@ -30,6 +72,11 @@ public sealed class CertificateType
 public sealed class Certificate
 {
     public int Id { get; set; }
+
+    /// <summary>The branch that issued it; numbers run per branch (Serial is unique within a branch).</summary>
+    public int BranchId { get; set; }
+    public Branch? Branch { get; set; }
+
     public int Serial { get; set; }
     public string Number { get; set; } = "";
     public string VerifyCode { get; set; } = "";
@@ -39,7 +86,15 @@ public sealed class Certificate
     public string CourseNameEn { get; set; } = "";
     public string CourseNameAr { get; set; } = "";
 
+    /// <summary>The type's detail lines as they were when issued (see <see cref="CertificateType.DetailsEn"/>).</summary>
+    public string? CourseDetailsEn { get; set; }
+    public string? CourseDetailsAr { get; set; }
+
     public string PersonName { get; set; } = "";
+
+    /// <summary>The student's name in Arabic, printed with the English one. Required for new certificates; empty on older ones.</summary>
+    public string? PersonNameAr { get; set; }
+
     public string QatarId { get; set; } = "";
     public string Nationality { get; set; } = "";
     public DateOnly IssueDate { get; set; }
@@ -66,6 +121,7 @@ public sealed class Certificate
 public sealed class ImportBatch
 {
     public int Id { get; set; }
+    public int BranchId { get; set; }
     public string FileName { get; set; } = "";
     public int CertificateTypeId { get; set; }
     public CertificateType? CertificateType { get; set; }
@@ -96,6 +152,11 @@ public enum MailStatus
 public sealed class MailOut
 {
     public int Id { get; set; }
+
+    /// <summary>The branch the certificates belong to: its name is on the email, and only its staff see it.</summary>
+    public int BranchId { get; set; }
+
+
     public string Token { get; set; } = "";
     public string ToAddress { get; set; } = "";
     public int CertificateCount { get; set; }
@@ -128,7 +189,7 @@ public sealed class MailOutItem
     public Certificate? Certificate { get; set; }
 }
 
-/// <summary>Next serial number to hand out. One row per counter (only "Certificate" today).</summary>
+/// <summary>Next serial number to hand out. One row per branch (see <see cref="Branch.CounterName"/>).</summary>
 public sealed class NumberCounter
 {
     public string Name { get; set; } = "";

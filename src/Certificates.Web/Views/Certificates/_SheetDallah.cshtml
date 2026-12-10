@@ -1,0 +1,105 @@
+@model SheetViewModel
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@* Dallah Driving Academy design, from the designer's PDF "Dalla_Delivery_Rider_Bilingual_Certificate".
+   The frame, watermark and logo are one background picture (images/dallah/certificate-background.jpg); everything
+   printed on it is below, positioned in mm (certificate-dallah.css). *@
+@{
+    var c = Model.Certificate;
+    var fileName = string.Concat($"{c.Number} - {c.PersonName}.pdf".Split(System.IO.Path.GetInvalidFileNameChars()));
+    // The Academy Manager's signature and the academy's stamp (wwwroot/images/dallah/signature.png, stamp.png).
+    // Without a file that part stays empty, to be signed or stamped by hand.
+    var hasSignature = System.IO.File.Exists(System.IO.Path.Combine(Env.WebRootPath, "images", "dallah", "signature.png"));
+    var hasStamp = System.IO.File.Exists(System.IO.Path.Combine(Env.WebRootPath, "images", "dallah", "stamp.png"));
+    var detailsEn = CertificateRules.Lines(c.CourseDetailsEn);
+    var detailsAr = CertificateRules.Lines(c.CourseDetailsAr);
+}
+<div class="sheet-wrap">
+<div class="sheet design-dallah" data-filename="@fileName">
+    <img class="dl-bg" src="~/images/dallah/certificate-background.jpg" alt="" />
+
+    <div class="dl-title">
+        <span class="dl-title-en">Certificate Of Completion</span>
+        <span class="dl-title-bar">|</span>
+        <span class="dl-title-ar" dir="rtl">شهادة إجتياز</span>
+    </div>
+    <div class="dl-presented-ar" dir="rtl">منحت هذه الشهادة إلى :</div>
+    <div class="dl-presented-en">This certificate is presented to:</div>
+
+    @* Name on the right, QID in the middle, nationality on the left, as in the design *@
+    <div class="dl-col dl-col-name">
+        <div class="dl-label">Name <span class="dl-label-bar">|</span> <span dir="rtl">الاسم</span></div>
+        @if (!string.IsNullOrWhiteSpace(c.PersonNameAr))
+        {
+            <div class="dl-value-ar" dir="rtl" data-fit>@c.PersonNameAr</div>
+        }
+        <div class="dl-value dl-value-name@(string.IsNullOrWhiteSpace(c.PersonNameAr) ? " dl-value-mid" : "")" data-fit>@c.PersonName</div>
+    </div>
+    <div class="dl-col dl-col-qid">
+        <div class="dl-label">QID <span class="dl-label-bar">|</span> <span dir="rtl">الرقم الشخصي:</span></div>
+        <div class="dl-value dl-value-mid" data-fit>@c.QatarId</div>
+    </div>
+    <div class="dl-col dl-col-nat">
+        <div class="dl-label">Nationality <span class="dl-label-bar">|</span> <span dir="rtl">الجنسية:</span></div>
+        <div class="dl-value dl-value-mid" data-fit>@c.Nationality</div>
+    </div>
+
+    <div class="dl-completed">has successfully completed the <span class="dl-bar-gold">|</span> <b dir="rtl">قد أتم بنجاح</b></div>
+    <div class="dl-course-ar" dir="rtl" data-fit>@c.CourseNameAr</div>
+    <div class="dl-course-en" data-fit>@c.CourseNameEn</div>
+
+    @if (detailsEn.Length > 0)
+    {
+        <div class="dl-details dl-details-en">
+            @foreach (var line in detailsEn) { <div data-fit>@line</div> }
+        </div>
+    }
+    @if (detailsAr.Length > 0)
+    {
+        <div class="dl-details dl-details-ar" dir="rtl">
+            @foreach (var line in detailsAr) { <div data-fit>@line</div> }
+        </div>
+    }
+
+    @* Signature, certificate number and date over the three lines *@
+    <div class="dl-sign dl-sign-manager">
+        <div class="dl-sign-value">
+            @if (hasSignature)
+            {
+                <img class="dl-signature" src="~/images/dallah/signature.png" alt="" />
+            }
+        </div>
+        <div class="dl-sign-line"></div>
+        <div class="dl-sign-label">Academy Manager / <span dir="rtl">مدير الأكاديمية</span></div>
+    </div>
+    <div class="dl-sign dl-sign-number">
+        <div class="dl-sign-value" data-fit>@c.Number</div>
+        <div class="dl-sign-line"></div>
+        <div class="dl-sign-label">Certificate Number / <span dir="rtl">رقم الشهادة</span></div>
+    </div>
+    <div class="dl-sign dl-sign-date">
+        <div class="dl-sign-value" data-fit>@CertificateRules.FormatDate(c.IssueDate)</div>
+        <div class="dl-sign-line"></div>
+        <div class="dl-sign-label">Date / <span dir="rtl">التاريخ</span></div>
+    </div>
+
+    @if (hasStamp)
+    {
+        <img class="dl-stamp" src="~/images/dallah/stamp.png" alt="" />
+    }
+
+    @* Not in the designer's PDF: every certificate needs the QR that proves it is genuine *@
+    <div class="dl-qr">
+        <div class="dl-qr-box">@Html.Raw(Model.QrSvg)</div>
+        <div class="dl-qr-text" dir="rtl">امسح للتحقق</div>
+        <div class="dl-qr-text">Scan to verify</div>
+    </div>
+
+    <div class="dl-slogan-ar" dir="rtl">سائق آمن &nbsp;<span class="dl-dot">•</span>&nbsp; توصيل آمن &nbsp;<span class="dl-dot">•</span>&nbsp; مجتمع آمن</div>
+    <div class="dl-slogan-en">SAFE RIDER &nbsp;•&nbsp; SAFE DELIVERY &nbsp;•&nbsp; SAFE COMMUNITY</div>
+
+    @if (c.IsRevoked)
+    {
+        <div class="void">CANCELLED</div>
+    }
+</div>
+</div>

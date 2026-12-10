@@ -9,9 +9,12 @@ namespace Certificates.Tests;
 
 public class MailTests
 {
+    private static readonly Branch Main = new() { Id = Branch.MainId, NameEn = "Al Rayah Driving School", NameAr = "مدرسة الراية للسواقة", NumberPrefix = "RDSC", Design = "TemplateB" };
+    private static readonly Branch Other = new() { Id = 2, NameEn = "Second Branch School", NameAr = "الفرع الثاني", NumberPrefix = "RDSB", Design = "TemplateB" };
+
     private static Certificate Cert(int id, string name, string qid = "", bool revoked = false) => new()
     {
-        Id = id, Serial = id, Number = $"RDSC{id:000000}", VerifyCode = $"v{id}", PersonName = name,
+        Id = id, BranchId = Branch.MainId, Serial = id, Number = $"RDSC{id:000000}", VerifyCode = $"v{id}", PersonName = name,
         QatarId = qid == "" ? $"288000006{id:00}" : qid, Nationality = "INDIA",
         CourseNameEn = "Defensive Driving Course (Motorcycle)", CourseNameAr = "دورة القيادة الدفاعية (للدراجة النارية)",
         CertificateTypeId = 1, IssueDate = new DateOnly(2026, 12, 8), CreatedByUserId = 1, IsRevoked = revoked,
@@ -31,24 +34,34 @@ public class MailTests
     [Fact]
     public void Single_email_greets_the_student_and_has_the_link()
     {
-        var html = CertificateEmail.Html([Cert(1, "ALI <KHAN>")], "https://certs.example/c/abc", "Call 4000 0000");
+        var html = CertificateEmail.Html(Main, [Cert(1, "ALI <KHAN>")], "https://certs.example/c/abc", "Call 4000 0000");
         Assert.Contains("Dear ALI &lt;KHAN&gt;", html); // names are encoded, never raw HTML
         Assert.Contains("href=\"https://certs.example/c/abc\"", html);
         Assert.Contains("View &amp; download certificate", html);
         Assert.Contains("Call 4000 0000", html);
-        Assert.Equal("Your certificate from Al Rayah Driving School", CertificateEmail.Subject(1));
+        Assert.Equal("Your certificate from Al Rayah Driving School", CertificateEmail.Subject(Main, 1));
+    }
+
+    [Fact]
+    public void Email_carries_the_name_of_the_branch_that_issued_the_certificates()
+    {
+        var html = CertificateEmail.Html(Other, [Cert(1, "A"), Cert(2, "B")], "https://x/c/t", null);
+        Assert.Contains("Second Branch School", html);
+        Assert.Contains("الفرع الثاني", html);
+        Assert.DoesNotContain("Al Rayah Driving School", html);
+        Assert.Equal("2 certificates from Second Branch School", CertificateEmail.Subject(Other, 2));
     }
 
     [Fact]
     public void Bulk_email_lists_the_first_25_and_counts_the_rest()
     {
         var certs = Enumerable.Range(1, 30).Select(i => Cert(i, $"STUDENT {i}")).ToList();
-        var html = CertificateEmail.Html(certs, "https://x/c/t", null);
+        var html = CertificateEmail.Html(Main, certs, "https://x/c/t", null);
         Assert.Contains("30 certificates", html);
         Assert.Contains("RDSC000025", html);
         Assert.DoesNotContain("RDSC000026", html);
         Assert.Contains("and 5 more", html);
-        Assert.Equal("30 certificates from Al Rayah Driving School", CertificateEmail.Subject(30));
+        Assert.Equal("30 certificates from Al Rayah Driving School", CertificateEmail.Subject(Main, 30));
     }
 
     [Fact]
@@ -120,10 +133,11 @@ public class MailTests
     {
         var db = new CertificatesDbContext(new DbContextOptionsBuilder<CertificatesDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        db.Branches.Add(new Branch { Id = Main.Id, NameEn = Main.NameEn, NameAr = Main.NameAr, NumberPrefix = Main.NumberPrefix, Design = Main.Design });
         db.Certificates.AddRange(Cert(1, "A"), Cert(2, "B"));
         db.MailOuts.Add(new MailOut
         {
-            Id = 1, Token = "tok", ToAddress = "hr@company.qa", CertificateCount = 2, LinkBaseUrl = "https://certs.example",
+            Id = 1, BranchId = Branch.MainId, Token = "tok", ToAddress = "hr@company.qa", CertificateCount = 2, LinkBaseUrl = "https://certs.example",
             CreatedByUserId = 1, Status = MailStatus.Queued,
             Items = [new MailOutItem { CertificateId = 1 }, new MailOutItem { CertificateId = 2 }],
         });
@@ -145,6 +159,7 @@ public class MailTests
         Assert.Equal(MailStatus.Sent, mail.Status);
         var email = Assert.Single(sender.Sent);
         Assert.Equal("hr@company.qa", email.To);
+        Assert.Equal("Al Rayah Driving School", email.FromName);
         Assert.Contains("https://certs.example/c/tok", email.Html);
         Assert.Contains("RDSC000002", email.Html);
     }

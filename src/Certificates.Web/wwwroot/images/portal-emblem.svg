@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Training Certificates">
+  <!-- Portal emblem shared by every branch (login page, app icon): a certificate with a seal, no school's logo. -->
+  <defs>
+    <!-- Blend of both branches: Al Rayah's maroon into Dallah's navy, the seal orange into gold -->
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7a1f3c"/>
+      <stop offset=".5" stop-color="#3a1f4c"/>
+      <stop offset="1" stop-color="#0b2a66"/>
+    </linearGradient>
+    <linearGradient id="seal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f07a26"/>
+      <stop offset="1" stop-color="#c9a04a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="104" y="118" width="304" height="232" rx="20" fill="#fff"/>
+  <rect x="124" y="138" width="264" height="192" rx="10" fill="none" stroke="#ead9de" stroke-width="5"/>
+  <rect x="150" y="168" width="212" height="20" rx="10" fill="#3a1f4c"/>
+  <rect x="150" y="210" width="156" height="13" rx="6.5" fill="#d8c3ca"/>
+  <rect x="150" y="238" width="122" height="13" rx="6.5" fill="#d8c3ca"/>
+  <path d="M304 304 L284 414 L314 397 L332 424 L346 318 Z" fill="#d06a1c"/>
+  <path d="M360 304 L380 414 L350 397 L332 424 L318 318 Z" fill="#a8822f"/>
+  <circle cx="332" cy="296" r="54" fill="url(#seal)" stroke="#fff" stroke-width="10"/>
+  <circle cx="332" cy="296" r="38" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3"/>
+  <path d="M310 297 L326 313 L356 281" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

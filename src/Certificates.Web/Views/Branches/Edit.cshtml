@@ -1,0 +1,67 @@
+@model BranchEditModel
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add branch" : "Edit branch";
+    ViewData["Page"] = "branches";
+    var hasIssued = Model.IssuedCount > 0;
+}
+<div class="page-head"><h1>@(isNew ? "Add branch" : $"Edit branch · {Model.NameEn}")</h1></div>
+
+<form method="post" asp-action="Save" class="card" style="max-width:720px" autocomplete="off"
+      data-issued="@Model.IssuedCount" onsubmit="return confirmPrefixChange(this)">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="form-grid">
+        <div class="field">
+            <label asp-for="NameEn"></label>
+            <input asp-for="NameEn" type="text" />
+            <span class="muted small">Shown on the QR check page, emails and the top bar.</span>
+            <span asp-validation-for="NameEn"></span>
+        </div>
+        <div class="field">
+            <label asp-for="NameAr"></label>
+            <input asp-for="NameAr" type="text" dir="rtl" lang="ar" class="input-ar" />
+            <span asp-validation-for="NameAr"></span>
+        </div>
+        <div class="field">
+            <label asp-for="NumberPrefix"></label>
+            <input asp-for="NumberPrefix" type="text" maxlength="10" style="text-transform:uppercase" placeholder="e.g. RDSC"
+                   data-original="@Model.NumberPrefix" />
+            @if (hasIssued)
+            {
+                <span class="muted small">A change applies to new certificates only. The @Model.IssuedCount already issued keep their
+                    numbers and still open with their QR codes. Numbering continues from where it is (it doesn't restart at 1).</span>
+            }
+            else
+            {
+                <span class="muted small">Numbers become prefix + 6 digits (e.g. @(string.IsNullOrEmpty(Model.NumberPrefix) ? "RDSB" : Model.NumberPrefix)000001). Must differ from every other branch.</span>
+            }
+            <span asp-validation-for="NumberPrefix"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Design"></label>
+            <select asp-for="Design">
+                @foreach (var d in CertificateDesigns.All)
+                {
+                    <option value="@d.Key" selected="@(Model.Design == d.Key)">@d.Name</option>
+                }
+            </select>
+            <span class="muted small">How this branch's certificates look when printed or downloaded.</span>
+            <span asp-validation-for="Design"></span>
+        </div>
+    </div>
+    <div class="actions">
+        <button class="btn" type="submit">@(isNew ? "Add branch" : "Save")</button>
+        <a class="btn btn-light" href="@Url.Action("Index")">Cancel</a>
+    </div>
+</form>
+<script>
+    // Ask once before changing the prefix of a branch that already issued certificates.
+    function confirmPrefixChange(form) {
+        const input = form.querySelector('[name=NumberPrefix]');
+        const before = input.dataset.original || '', after = input.value.trim().toUpperCase();
+        if (+form.dataset.issued === 0 || before === '' || after === before) return true;
+        return confirm('Change the prefix from ' + before + ' to ' + after + '?\n\nNew certificates will use ' + after +
+            '. The ' + form.dataset.issued + ' certificate(s) already issued keep their ' + before + ' numbers.');
+    }
+</script>

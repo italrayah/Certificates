@@ -14,7 +14,7 @@ namespace Certificates.Web.Controllers;
 /// Cancelled certificates are left out.
 /// </summary>
 [AllowAnonymous, EnableRateLimiting("verify")]
-public sealed class PublicController(CertificatesDbContext db, CertificateService certificates) : Controller
+public sealed class PublicController(CertificatesDbContext db, CertificateService certificates, BranchDirectory branches) : Controller
 {
     public const int PartSize = 100;
 
@@ -34,9 +34,9 @@ public sealed class PublicController(CertificatesDbContext db, CertificateServic
 
         var certs = await CertificatesOf(mail.Id).ToListAsync(ct);
         if (certs.Count == 0) return Missing();
-        if (certs.Count == 1) return PrintView(certs, token, null, null);
+        if (certs.Count == 1) return await PrintViewAsync(certs, token, null, null, ct);
 
-        return View("List", new RecipientListViewModel { Token = token, Certificates = certs, PartSize = PartSize });
+        return View("List", new RecipientListViewModel { Token = token, Certificates = certs, PartSize = PartSize, Branch = await branches.GetAsync(mail.BranchId, ct) });
     }
 
     /// <summary>Part n (1-based) of a multi-certificate email, or one certificate of it (?id=).</summary>
@@ -59,16 +59,17 @@ public sealed class PublicController(CertificatesDbContext db, CertificateServic
             if (parts > 1) partLabel = $"part {part} of {parts}";
         }
         if (certs.Count == 0) return Missing();
-        return PrintView(certs, token, Url.Action(nameof(Open), new { token }), partLabel);
+        return await PrintViewAsync(certs, token, Url.Action(nameof(Open), new { token }), partLabel, ct);
     }
 
-    private IActionResult PrintView(List<Certificate> certs, string token, string? backUrl, string? partLabel)
+    private async Task<IActionResult> PrintViewAsync(List<Certificate> certs, string token, string? backUrl, string? partLabel, CancellationToken ct)
     {
-        var sheets = certs.Select(c =>
+        var sheets = new List<SheetViewModel>();
+        foreach (var c in certs)
         {
             var url = certificates.VerifyUrl(c.VerifyCode, Request);
-            return new SheetViewModel(c, QrCodes.Svg(url), url);
-        }).ToList();
+            sheets.Add(new SheetViewModel(c, await branches.GetAsync(c.BranchId, ct), QrCodes.Svg(url), url));
+        }
         var first = certs[0];
         var name = certs.Count == 1 ? $"{first.Number} - {first.PersonName}.pdf" : $"Certificates {first.Number}-{certs[^1].Number}.pdf";
 
@@ -86,13 +87,14 @@ public sealed class PublicController(CertificatesDbContext db, CertificateServic
     private Task<MailOut?> FindAsync(string token, CancellationToken ct)
     {
         var clean = (token ?? "").Trim().ToLowerInvariant();
+        // No branch filter: the secret link works for anyone, also for signed-in staff of another branch.
         return clean.Length is > 0 and <= 40
-            ? db.MailOuts.AsNoTracking().SingleOrDefaultAsync(m => m.Token == clean, ct)
+            ? db.MailOuts.AsNoTracking().IgnoreQueryFilters().SingleOrDefaultAsync(m => m.Token == clean, ct)
             : Task.FromResult<MailOut?>(null);
     }
 
     private IQueryable<Certificate> CertificatesOf(int mailId) =>
-        db.MailOutItems.AsNoTracking().Where(i => i.MailOutId == mailId && !i.Certificate!.IsRevoked)
+        db.MailOutItems.AsNoTracking().IgnoreQueryFilters().Where(i => i.MailOutId == mailId && !i.Certificate!.IsRevoked)
             .Select(i => i.Certificate!).OrderBy(c => c.Serial);
 
     private IActionResult Missing()

@@ -3,9 +3,9 @@
 // - Styles, scripts, images, icons, fonts and the PDF libraries are kept on the device so pages open faster.
 // - Without internet, opening a page shows offline.html instead of the browser's error.
 // Change VERSION when this file's caching rules change; old caches are then removed.
-const VERSION = 'certificates-v1';
+const VERSION = 'certificates-v3'; // v3: portal icons blend both branches' colours
 const OFFLINE_URL = '/offline.html';
-const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png', '/images/logo.png', '/css/site.css'];
+const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png', '/images/portal-emblem.svg', '/css/site.css'];
 
 // Libraries and fonts from these hosts can be kept (they never change for a given address).
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com', 'unpkg.com'];

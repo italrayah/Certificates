@@ -4,18 +4,24 @@ using Microsoft.Extensions.Options;
 
 namespace Certificates.Web.Services;
 
-public sealed record IssueRequest(int CertificateTypeId, string PersonName, string QatarId, string Nationality,
+public sealed record IssueRequest(int CertificateTypeId, string PersonName, string PersonNameAr, string QatarId, string Nationality,
     DateOnly TrainingFrom, DateOnly TrainingTo, DateOnly? IssueDate = null);
 
 /// <summary>One person to issue a certificate to, with their training period.</summary>
-public sealed record PersonRow(string Name, string QatarId, string Nationality, DateOnly TrainingFrom, DateOnly TrainingTo);
+public sealed record PersonRow(string Name, string NameAr, string QatarId, string Nationality, DateOnly TrainingFrom, DateOnly TrainingTo);
 
-/// <summary>Issues certificates: hands out the next number and works out the certificate date.</summary>
-public sealed class CertificateService(CertificatesDbContext db, IOptions<CertificateOptions> options, TimeProvider time)
+/// <summary>
+/// Issues certificates for the signed-in user's branch: hands out the branch's next number and works out the
+/// certificate date. Each branch has its own number series (its prefix and its own counter).
+/// </summary>
+public sealed class CertificateService(CertificatesDbContext db, BranchDirectory branches, IOptions<CertificateOptions> options, TimeProvider time)
 {
     private readonly CertificateOptions _opt = options.Value;
 
     public TimeZoneInfo Zone => CertificateRules.FindZone(_opt.TimeZone);
+
+    /// <summary>The branch the signed-in user works in.</summary>
+    public Task<Branch> BranchAsync(CancellationToken ct) => branches.CurrentAsync(ct);
 
     /// <summary>The date a certificate issued right now would carry.</summary>
     public DateOnly IssueDateForNow() => CertificateRules.IssueDateFor(time.GetUtcNow(), Zone, _opt.IssueDateOffsetDays);
@@ -32,11 +38,11 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
         return null;
     }
 
-    public string Format(int serial) => CertificateRules.FormatNumber(_opt.NumberPrefix, _opt.NumberDigits, serial);
+    public string Format(Branch branch, int serial) => CertificateRules.FormatNumber(branch.NumberPrefix, _opt.NumberDigits, serial);
 
-    public async Task<int> GetNextSerialAsync(CancellationToken ct) =>
-        await db.NumberCounters.Where(c => c.Name == CertificatesDbContext.CertificateCounter)
-            .Select(c => c.NextValue).SingleAsync(ct);
+    public async Task<int> GetNextSerialAsync(Branch branch, CancellationToken ct) =>
+        await db.NumberCounters.Where(c => c.Name == Branch.CounterName(branch.Id))
+            .Select(c => (int?)c.NextValue).SingleOrDefaultAsync(ct) ?? 1;
 
     /// <summary>Active (not revoked) certificates of the same type already issued to this QID.</summary>
     public Task<List<Certificate>> FindExistingAsync(int typeId, string qatarId, CancellationToken ct) =>
@@ -45,19 +51,22 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
             .OrderByDescending(c => c.Id).ToListAsync(ct);
 
     public async Task<Certificate> IssueAsync(IssueRequest req, int userId, CancellationToken ct) =>
-        (await IssueManyAsync(req.CertificateTypeId, [new PersonRow(req.PersonName, req.QatarId, req.Nationality, req.TrainingFrom, req.TrainingTo)], userId, null, req.IssueDate, ct)).Single();
+        (await IssueManyAsync(req.CertificateTypeId,
+            [new PersonRow(req.PersonName, req.PersonNameAr, req.QatarId, req.Nationality, req.TrainingFrom, req.TrainingTo)],
+            userId, null, req.IssueDate, ct)).Single();
 
     /// <summary>
-    /// Issues one certificate per person, with consecutive numbers, all or nothing. When <paramref name="fileName"/>
-    /// is given (Excel import) the certificates are grouped in an <see cref="ImportBatch"/> for printing together.
-    /// <paramref name="issueDate"/> is the date printed on all of them; null means the default (today + 2 days).
+    /// Issues one certificate per person, with consecutive numbers of the branch, all or nothing. When
+    /// <paramref name="fileName"/> is given (Excel import) the certificates are grouped in an <see cref="ImportBatch"/>
+    /// for printing together. <paramref name="issueDate"/> is the date printed on all of them; null means the default.
     /// </summary>
     public async Task<List<Certificate>> IssueManyAsync(int typeId, IReadOnlyList<PersonRow> people, int userId, string? fileName, DateOnly? issueDate, CancellationToken ct)
     {
         if (people.Count == 0) throw new InvalidOperationException("There is nobody to issue a certificate to.");
         var date = issueDate ?? IssueDateForNow();
         if (CheckIssueDate(date) is { } dateError) throw new InvalidOperationException(dateError);
-        var type = await db.CertificateTypes.SingleOrDefaultAsync(t => t.Id == typeId && t.IsActive, ct)
+        var branch = await BranchAsync(ct);
+        var type = await db.CertificateTypes.SingleOrDefaultAsync(t => t.Id == typeId && t.IsActive && t.BranchId == branch.Id, ct)
             ?? throw new InvalidOperationException("Choose an active certificate type.");
 
         foreach (var p in people)
@@ -66,15 +75,19 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
                 throw new InvalidOperationException($"QID '{p.QatarId}' must be 11 digits.");
             if (string.IsNullOrWhiteSpace(p.Name) || string.IsNullOrWhiteSpace(p.Nationality))
                 throw new InvalidOperationException("Name and nationality are required.");
+            if (CertificateRules.CheckArabicName(CertificateRules.NormalizeArabicName(p.NameAr)) is { } nameError)
+                throw new InvalidOperationException($"{p.Name}: {nameError}");
             if (CertificateRules.CheckTrainingPeriod(p.TrainingFrom, p.TrainingTo, date) is { } periodError)
                 throw new InvalidOperationException($"{p.Name}: {periodError}");
         }
 
         // The counter update and the inserts share one transaction, so a failed save never skips numbers.
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var counter = Branch.CounterName(branch.Id);
         var first = (await db.Database.SqlQuery<int>(
-            $"UPDATE dbo.NumberCounters SET NextValue = NextValue + {people.Count} OUTPUT deleted.NextValue AS [Value] WHERE Name = {CertificatesDbContext.CertificateCounter}")
-            .ToListAsync(ct)).Single();
+            $"UPDATE dbo.NumberCounters SET NextValue = NextValue + {people.Count} OUTPUT deleted.NextValue AS [Value] WHERE Name = {counter}")
+            .ToListAsync(ct)).SingleOrDefault();
+        if (first == 0) throw new InvalidOperationException($"The numbering of {branch.NameEn} is not set up. An admin must open Numbering once.");
 
         var now = time.GetUtcNow().UtcDateTime;
         ImportBatch? batch = null;
@@ -82,11 +95,12 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
         {
             batch = new ImportBatch
             {
+                BranchId = branch.Id,
                 FileName = Path.GetFileName(fileName).Length > 260 ? Path.GetFileName(fileName)[..260] : Path.GetFileName(fileName),
                 CertificateTypeId = type.Id,
                 Count = people.Count,
-                FirstNumber = Format(first),
-                LastNumber = Format(first + people.Count - 1),
+                FirstNumber = Format(branch, first),
+                LastNumber = Format(branch, first + people.Count - 1),
                 CreatedUtc = now,
                 CreatedByUserId = userId,
             };
@@ -95,13 +109,17 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
 
         var certs = people.Select((p, i) => new Certificate
         {
+            BranchId = branch.Id,
             Serial = first + i,
-            Number = Format(first + i),
+            Number = Format(branch, first + i),
             VerifyCode = CertificateRules.NewVerifyCode(),
             CertificateTypeId = type.Id,
             CourseNameEn = type.NameEn,
             CourseNameAr = type.NameAr,
+            CourseDetailsEn = type.DetailsEn,
+            CourseDetailsAr = type.DetailsAr,
             PersonName = CertificateRules.NormalizeText(p.Name),
+            PersonNameAr = CertificateRules.NormalizeArabicName(p.NameAr),
             QatarId = CertificateRules.NormalizeQatarId(p.QatarId),
             Nationality = CertificateRules.NormalizeText(p.Nationality),
             IssueDate = date,
@@ -133,27 +151,44 @@ public sealed class CertificateService(CertificatesDbContext db, IOptions<Certif
         return found;
     }
 
-    /// <summary>Lets an admin continue numbering from an earlier system (e.g. start at 26 after RDSC000025).</summary>
+    /// <summary>
+    /// Lets an admin continue the branch's numbering from an earlier system (e.g. start at 26 after RDSC000025).
+    /// Creates the branch's counter if it doesn't exist yet.
+    /// </summary>
     public async Task SetNextSerialAsync(int next, CancellationToken ct)
     {
         if (next < 1) throw new InvalidOperationException("The next number must be 1 or more.");
-        var maxUsed = await db.Certificates.MaxAsync(c => (int?)c.Serial, ct) ?? 0;
+        var branch = await BranchAsync(ct);
+        var maxUsed = await db.Certificates.Where(c => c.BranchId == branch.Id).MaxAsync(c => (int?)c.Serial, ct) ?? 0;
         if (next <= maxUsed)
-            throw new InvalidOperationException($"{Format(maxUsed)} is already used. The next number must be at least {maxUsed + 1}.");
+            throw new InvalidOperationException($"{Format(branch, maxUsed)} is already used. The next number must be at least {maxUsed + 1}.");
 
-        await db.NumberCounters.Where(c => c.Name == CertificatesDbContext.CertificateCounter)
+        await EnsureCounterAsync(branch.Id, ct);
+        await db.NumberCounters.Where(c => c.Name == Branch.CounterName(branch.Id))
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.NextValue, next), ct);
     }
 
-    public async Task RevokeAsync(int id, int userId, string? reason, CancellationToken ct)
+    /// <summary>Adds a branch's number counter (starting at 1) when it doesn't exist.</summary>
+    public async Task EnsureCounterAsync(int branchId, CancellationToken ct)
     {
-        var cert = await db.Certificates.SingleAsync(c => c.Id == id, ct);
-        if (cert.IsRevoked) return;
+        var name = Branch.CounterName(branchId);
+        if (await db.NumberCounters.AnyAsync(c => c.Name == name, ct)) return;
+        db.NumberCounters.Add(new NumberCounter { Name = name, NextValue = 1 });
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Cancels a certificate of the user's branch. Returns false when there is no such certificate.</summary>
+    public async Task<bool> RevokeAsync(int id, int userId, string? reason, CancellationToken ct)
+    {
+        var cert = await db.Certificates.SingleOrDefaultAsync(c => c.Id == id, ct);
+        if (cert is null) return false;
+        if (cert.IsRevoked) return true;
         cert.IsRevoked = true;
         cert.RevokedUtc = time.GetUtcNow().UtcDateTime;
         cert.RevokedByUserId = userId;
         cert.RevokeReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         await db.SaveChangesAsync(ct);
+        return true;
     }
 
     /// <summary>The portal's public address (PublicBaseUrl, or the address it was opened with), without a slash at the end.</summary>

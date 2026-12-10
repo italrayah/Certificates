@@ -11,7 +11,7 @@ public class IssueDateTests
     }
 
     // 6 Dec 2026, 09:00 in Doha. CheckIssueDate and IssueDateForNow don't touch the database.
-    private static readonly CertificateService Service = new(null!, Options.Create(new CertificateOptions()),
+    private static readonly CertificateService Service = new(null!, null!, Options.Create(new CertificateOptions()),
         new FixedTime(new DateTimeOffset(2026, 12, 6, 6, 0, 0, TimeSpan.Zero)));
 
     [Fact]

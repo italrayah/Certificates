@@ -27,12 +27,18 @@ public static class StartupTasks
         {
             db.CertificateTypes.Add(new CertificateType
             {
+                BranchId = Branch.MainId,
                 NameEn = "Defensive Driving Course (Motorcycle)",
                 NameAr = "دورة القيادة الدفاعية (للدراجة النارية)",
             });
             await db.SaveChangesAsync();
             logger.LogInformation("First certificate type added");
         }
+
+        // Every branch needs its number counter (added with the branch; this only repairs a missing one).
+        var certificates = sp.GetRequiredService<CertificateService>();
+        foreach (var branchId in await db.Branches.Select(b => b.Id).ToListAsync())
+            await certificates.EnsureCounterAsync(branchId, CancellationToken.None);
 
         var accounts = sp.GetRequiredService<AccountService>();
         if (await accounts.AnyUsersAsync(CancellationToken.None)) return;
@@ -47,7 +53,7 @@ public static class StartupTasks
             return;
         }
 
-        await accounts.CreateAsync(userName, config["Seed:AdminDisplayName"] ?? userName, password, isAdmin: true, CancellationToken.None);
+        await accounts.CreateAsync(userName, config["Seed:AdminDisplayName"] ?? userName, password, isAdmin: true, branchId: null, CancellationToken.None);
         logger.LogInformation("First admin {UserName} created from Seed settings", userName);
     }
 }

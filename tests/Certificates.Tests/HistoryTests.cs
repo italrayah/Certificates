@@ -69,10 +69,11 @@ public class HistoryTests
         var ws = wb.Worksheet("Certificates");
         Assert.Equal("Certificate No", ws.Cell(1, 1).GetString());
         Assert.Equal("RDSC000003", ws.Cell(4, 1).GetString());
-        Assert.Equal("28800000201", ws.Cell(2, 3).GetString());
-        Assert.Equal("Training from", ws.Cell(1, 8).GetString());
-        Assert.Equal("Cancelled", ws.Cell(4, 13).GetString());
-        Assert.Equal("https://example.qa/verify/code1", ws.Cell(2, 17).GetString());
+        Assert.Equal("Name (Arabic)", ws.Cell(1, 3).GetString());
+        Assert.Equal("28800000201", ws.Cell(2, 4).GetString());
+        Assert.Equal("Training from", ws.Cell(1, 9).GetString());
+        Assert.Equal("Cancelled", ws.Cell(4, 14).GetString());
+        Assert.Equal("https://example.qa/verify/code1", ws.Cell(2, 18).GetString());
     }
 
     [Fact]

@@ -2,6 +2,8 @@
 @{
     Layout = null;
     var count = Model.Certificates.Count;
+    var logo = Url.Content(CertificateDesigns.Get(Model.Branch.Design).Logo);
+    var theme = CertificateDesigns.Get(Model.Branch.Design).Theme; // the issuing branch's colours
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -9,16 +11,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>@count certificates · Al Rayah Driving School</title>
-    <link rel="icon" href="~/images/logo.png" />
+    <title>@count certificates · @Model.Branch.NameEn</title>
+    <link rel="icon" href="@logo" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="app">
+<body class="app@(theme is null ? "" : " " + theme)">
     <header class="topbar">
         <span class="brand">
-            <span class="brand-logo"><img src="~/images/logo.png" alt="" /></span>
-            <span class="brand-text">Al Rayah Driving School<small dir="rtl">مدرسة الراية للسواقة</small></span>
+            <span class="brand-logo@(CertificateDesigns.Get(Model.Branch.Design).LogoWide ? " wide" : "")"><img src="@logo" alt="" /></span>
+            <span class="brand-text">@Model.Branch.NameEn<small dir="rtl">@Model.Branch.NameAr</small></span>
         </span>
     </header>
     <div class="hero-band" aria-hidden="true"></div>

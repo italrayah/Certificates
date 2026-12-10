@@ -17,6 +17,10 @@ var config = builder.Configuration;
 
 var connectionString = config.GetConnectionString("Certificates")
     ?? throw new InvalidOperationException("ConnectionStrings:Certificates is not configured.");
+// Each signed-in user only sees their branch's certificates (filter in CertificatesDbContext).
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IBranchScope, BranchScope>();
+builder.Services.AddScoped<BranchDirectory>();
 builder.Services.AddDbContext<CertificatesDbContext>(o => o.UseSqlServer(connectionString));
 builder.Services.Configure<CertificateOptions>(config.GetSection(CertificateOptions.Section));
 builder.Services.AddSingleton(TimeProvider.System);
@@ -55,16 +59,17 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         o.ExpireTimeSpan = TimeSpan.FromHours(10);
         o.SlidingExpiration = true;
-        // A user an admin has deactivated, or whose admin rights changed, is signed out on the next request.
+        // A user an admin has deactivated, or whose admin rights or branch changed, is signed out on the next request.
         o.Events.OnValidatePrincipal = async ctx =>
         {
             var idText = ctx.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             var db = ctx.HttpContext.RequestServices.GetRequiredService<CertificatesDbContext>();
             var user = int.TryParse(idText, out var id)
-                ? await db.Users.AsNoTracking().Where(u => u.Id == id).Select(u => new { u.IsActive, u.IsAdmin }).SingleOrDefaultAsync()
+                ? await db.Users.AsNoTracking().Where(u => u.Id == id).Select(u => new { u.IsActive, u.IsAdmin, u.BranchId }).SingleOrDefaultAsync()
                 : null;
             var claimsAdmin = ctx.Principal!.IsInRole("Admin");
-            if (user is null || !user.IsActive || user.IsAdmin != claimsAdmin)
+            var claimsBranch = ctx.Principal.FindFirst(BranchScope.ClaimType)?.Value;
+            if (user is null || !user.IsActive || user.IsAdmin != claimsAdmin || user.BranchId?.ToString() != claimsBranch)
             {
                 ctx.RejectPrincipal();
                 await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -77,6 +82,8 @@ builder.Services.AddAuthorization(o =>
 {
     o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
     o.AddPolicy("Admin", p => p.RequireRole("Admin"));
+    // Admins without a branch of their own: manage the branches themselves.
+    o.AddPolicy("AllBranches", p => p.RequireAssertion(ctx => BranchScope.IsAllBranchesAdmin(ctx.User)));
 });
 
 builder.Services.AddRateLimiter(o =>

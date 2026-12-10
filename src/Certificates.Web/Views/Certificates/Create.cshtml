@@ -57,10 +57,15 @@
                 <span class="text-danger">No active certificate types. An admin must add one under Certificate types.</span>
             }
         </div>
-        <div class="field wide">
+        <div class="field">
             <label asp-for="PersonName"></label>
             <input asp-for="PersonName" type="text" placeholder="As written on the QID" style="text-transform:uppercase" autofocus />
             <span asp-validation-for="PersonName"></span>
+        </div>
+        <div class="field">
+            <label asp-for="PersonNameAr"></label>
+            <input asp-for="PersonNameAr" type="text" dir="rtl" lang="ar" placeholder="الاسم بالعربي" class="input-ar" />
+            <span asp-validation-for="PersonNameAr"></span>
         </div>
         <div class="field">
             <label asp-for="QatarId"></label>
@@ -95,7 +100,7 @@
 
     <div class="actions">
         <button type="submit" class="btn btn-orange">Save and open certificate</button>
-        <span class="muted small">Name and nationality are printed in capitals.</span>
+        <span class="muted small">The English name and nationality are printed in capitals; the Arabic name as typed.</span>
     </div>
 </form>
 

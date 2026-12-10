@@ -11,7 +11,8 @@ printed on A4 landscape with a QR code that anyone can scan to check the certifi
 |---|---|
 | Certificate (course) | Picked from the list admins keep under **Certificate types** (English + Arabic name) |
 | Name, QID, Nationality | Typed by staff. Name and nationality are printed in capitals; QID must be 11 digits |
-| Certificate number | Automatic: `RDSC` + 6 digits (`RDSC000025`), one after another, never reused |
+| Name (Arabic) | Typed by staff (required for new certificates, Arabic letters only); printed above the English name |
+| Certificate number | Automatic: the branch's prefix + 6 digits (`RDSC000025`), one after another per branch, never reused |
 | Date of issue | Default: day of issue + 2 days, Qatar time (staff may change it) |
 | Training period | From / To, typed by staff (required). Must end on or before the date of issue |
 | QR code | Automatic: opens `<PublicBaseUrl>/verify/<random code>` |
@@ -24,10 +25,34 @@ file is added, best as a PNG with a transparent background).
 
 If the same QID already has the same certificate, staff are warned and must tick a box to issue another.
 
+## Branches
+
+One portal and one database for several branches, kept fully apart. Each branch (**Branches** page) has its own
+English/Arabic name, **number prefix** (`RDSC`, … must differ per branch and from numbers other branches already issued; it can be changed later: new certificates
+use the new prefix, numbering continues, and certificates already issued keep their numbers), its
+own number series, certificate design, certificate types, imports, emails and history.
+
+- Each login belongs to one branch and only ever sees that branch (enforced in the database layer, so no page can
+  show another branch's data). A branch admin manages the types, users and numbering of their own branch.
+- Admins with **All branches** (the first admin, and any admin given "All branches") choose the branch in the top
+  bar, and manage branches. Only they can set a login's branch.
+- The public QR page and the email link page show the branch that issued the certificate.
+- Designs are listed in `Services/Branches.cs` (`CertificateDesigns`): each is a partial view + stylesheet + fonts +
+  logo. A new branch design is a new entry there. The logo in the top bar follows the branch being viewed.
+  - **Template B** (Al Rayah): `Views/Certificates/_Sheet.cshtml`, `css/certificate.css`.
+  - **Dallah**: `Views/Certificates/_SheetDallah.cshtml`, `css/certificate-dallah.css`, pictures in
+    `wwwroot/images/dallah/` (`certificate-background.jpg` = frame + watermark + logo taken from the designer's PDF;
+    `logo.png`; `signature.png` = Academy Manager's signature and `stamp.png` = academy stamp, both transparent PNGs
+    made from photos; without a file that part is left empty for signing/stamping by hand). It prints the
+    certificate type's **course details** (up to 2 lines per language, set under Certificate types), plus a QR code
+    bottom right. The training period is not printed on it (it shows on the QR check page).
+- Upgrading: the `Branches` migration puts everything that existed into branch 1 (Al Rayah, prefix `RDSC`); its
+  numbering carries on. Existing staff logins go to branch 1; existing admins become *All branches* admins.
+
 ## Excel import (bulk)
 
-**Excel import** → choose the certificate → upload an `.xlsx` (first sheet, headings **Name**, **QID**,
-**Nationality** in any order; without headings columns A, B, C are used; up to 1000 rows). A
+**Excel import** → choose the certificate → upload an `.xlsx` (first sheet, headings **Name**, **Name (Arabic)**,
+**QID**, **Nationality** in any order; up to 1000 rows; *Arabic Name* / *الاسم بالعربي* are also recognised). A
 **Download Excel template** button gives a blank sheet with the QID column already set to text.
 
 The training period is typed once on the check page and printed on every certificate of the import. When students
@@ -80,8 +105,7 @@ Certificates keep the course names they were printed with, so renaming a type ne
 
 | Key | Default | |
 |---|---|---|
-| `NumberPrefix` | `RDSC` | |
-| `NumberDigits` | `6` | |
+| `NumberDigits` | `6` | (the prefix is set per branch on the **Branches** page) |
 | `IssueDateOffsetDays` | `2` | |
 | `TimeZone` | `Asia/Qatar` | decides what "today" is |
 | `PublicBaseUrl` | empty | **Set on the server** (live: `https://training.rds.qa`). Empty = the address the portal was opened with, so QR codes printed from `localhost` only work on that PC |

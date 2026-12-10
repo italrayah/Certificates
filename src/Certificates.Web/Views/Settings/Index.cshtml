@@ -6,7 +6,7 @@
 <div class="page-head">
     <div>
         <h1>Numbering</h1>
-        <div class="muted">Certificate numbers are given automatically, one after another.</div>
+        <div class="muted">Numbers of <b>@Model.BranchName</b>, given automatically one after another. Each branch has its own series.</div>
     </div>
 </div>
 
@@ -32,10 +32,10 @@
 <div class="table-wrap">
     <table>
         <tbody>
-            <tr><th style="width:240px">Number prefix</th><td>@Model.Prefix</td></tr>
+            <tr><th style="width:240px">Number prefix</th><td>@Model.Prefix <span class="muted small">(set per branch under Branches)</span></td></tr>
             <tr><th>Certificate date</th><td>Day of issue + @Model.IssueDateOffsetDays days (@Model.TimeZone time)</td></tr>
             <tr><th>QR code address</th><td>@Model.PublicBaseUrl</td></tr>
         </tbody>
     </table>
 </div>
-<p class="muted small">These are changed in appsettings.json (section "Certificates") on the server.</p>
+<p class="muted small">The date and QR settings are changed in appsettings.json (section "Certificates") on the server.</p>

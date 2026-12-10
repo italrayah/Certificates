@@ -1,9 +1,18 @@
+@inject BranchDirectory BranchList
 @{
     var page = ViewData["Page"] as string ?? "";
     var signedIn = User.Identity?.IsAuthenticated == true;
     var isAdmin = User.IsInRole("Admin");
+    var allBranches = BranchScope.IsAllBranchesAdmin(User);
     var displayName = User.FindFirst("display_name")?.Value ?? User.Identity?.Name ?? "";
     var initials = string.Concat(displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    var branch = signedIn ? await BranchList.CurrentAsync() : null;
+    var branchList = allBranches ? await BranchList.AllAsync() : new List<Branch>();
+    // The logo follows the branch being viewed: an admin who switches to Dallah sees Dallah's.
+    var design = CertificateDesigns.Get(branch?.Design);
+    var logo = design.Logo;
+    // So do the portal colours (Dallah: navy and gold). The sign-in page keeps the default colours.
+    var bodyClass = (signedIn ? "app" : "guest") + (signedIn && design.Theme is not null ? " " + design.Theme : "");
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -11,11 +20,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@(ViewData["Title"] ?? "Certificates") · Certificates</title>
-    <link rel="icon" href="~/icons/favicon-32.png" sizes="32x32" />
+    @* asp-append-version adds ?v=<file hash>: when an icon changes, browsers and the app cache fetch the new one *@
+    <link rel="icon" href="~/icons/favicon-32.png" sizes="32x32" asp-append-version="true" />
     @* Installable app (PWA) *@
-    <link rel="manifest" href="~/manifest.webmanifest" />
-    <meta name="theme-color" content="#6a1a33" />
-    <link rel="apple-touch-icon" href="~/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="~/manifest.webmanifest" asp-append-version="true" />
+    <meta name="theme-color" content="@(signedIn ? design.ThemeColor : "#6a1a33")" />
+    <link rel="apple-touch-icon" href="~/icons/apple-touch-icon.png" asp-append-version="true" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Certificates" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -23,14 +33,27 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="@(signedIn ? "app" : "guest")">
+<body class="@bodyClass">
 @if (signedIn)
 {
     <header class="topbar">
         <a class="brand" href="@Url.Action("Index", "Certificates")">
-            <span class="brand-logo"><img src="~/images/logo.png" alt="" /></span>
-            <span class="brand-text">Certificates<small>Issue · Print · Verify</small></span>
+            <span class="brand-logo@(design.LogoWide ? " wide" : "")"><img src="@Url.Content(logo)" alt="" /></span>
+            <span class="brand-text">Certificates<small>@(branch?.NameEn ?? "Issue · Print · Verify")</small></span>
         </a>
+        @if (branchList.Count > 1)
+        {
+            @* Admins of all branches: which branch the pages show. Each branch's certificates stay separate. *@
+            <form method="post" asp-controller="Branches" asp-action="Switch" class="branch-switch" title="Branch shown on every page">
+                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                <select name="id" onchange="this.form.submit()" aria-label="Branch">
+                    @foreach (var b in branchList)
+                    {
+                        <option value="@b.Id" selected="@(b.Id == branch?.Id)">@b.NameEn</option>
+                    }
+                </select>
+            </form>
+        }
         <nav class="nav">
             <a class="@(page == "new" ? "active" : "")" href="@Url.Action("Create", "Certificates")">New certificate</a>
             <a class="@(page == "import" ? "active" : "")" href="@Url.Action("Index", "Import")">Excel import</a>
@@ -42,6 +65,10 @@
                 <a class="@(page == "types" ? "active" : "")" href="@Url.Action("Index", "CertificateTypes")">Certificate types</a>
                 <a class="@(page == "users" ? "active" : "")" href="@Url.Action("Index", "Users")">Users</a>
                 <a class="@(page == "settings" ? "active" : "")" href="@Url.Action("Index", "Settings")">Numbering</a>
+            }
+            @if (allBranches)
+            {
+                <a class="@(page == "branches" ? "active" : "")" href="@Url.Action("Index", "Branches")">Branches</a>
             }
         </nav>
         <div class="user">
@@ -61,9 +88,14 @@
     <div class="hero-band" aria-hidden="true"></div>
 }
 <svg class="bg-wave" viewBox="0 0 1000 130" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0,62 C260,18 640,8 1000,36 L1000,130 L0,130 Z" fill="#f07a26" />
+    @* Colours from the theme (Al Rayah: orange and maroon, Dallah: gold and navy); the sign-in page blends both (site.css) *@
+    <defs>
+        <linearGradient id="wave-mix-a" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f07a26" /><stop offset="1" stop-color="#c9a04a" /></linearGradient>
+        <linearGradient id="wave-mix-c" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#6a1a33" /><stop offset="1" stop-color="#0b2a66" /></linearGradient>
+    </defs>
+    <path class="wave-a" d="M0,62 C260,18 640,8 1000,36 L1000,130 L0,130 Z" />
     <path d="M250,130 C470,92 720,58 1000,44 L1000,130 Z" fill="#ffffff" />
-    <path d="M300,130 C520,98 760,66 1000,54 L1000,130 Z" fill="#6a1a33" />
+    <path class="wave-c" d="M300,130 C520,98 760,66 1000,54 L1000,130 Z" />
 </svg>
 <main class="page">
     @if (TempData["Success"] is string ok)
