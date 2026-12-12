@@ -11,7 +11,7 @@ printed on A4 landscape with a QR code that anyone can scan to check the certifi
 |---|---|
 | Certificate (course) | Picked from the list admins keep under **Certificate types** (English + Arabic name) |
 | Name, QID, Nationality | Typed by staff. Name and nationality are printed in capitals; QID must be 11 digits |
-| Name (Arabic) | Typed by staff (required for new certificates, Arabic letters only); printed above the English name |
+| Name (Arabic) | Optional; typed by staff (Arabic letters only); printed above the English name. Left empty: the certificate shows the English name only (also in Excel imports, which mark those rows *No Arabic name*) |
 | Certificate number | Automatic, never reused. Per branch, either prefix + 6 digits (`RDSC000025`, one series for the branch) or by course code (`DDA/DRTP/2026/A0001`, see below) |
 | Date of issue | Default: day of issue + 2 days, Qatar time (staff may change it) |
 | Training period | From / To, typed by staff (required). Must end on or before the date of issue |

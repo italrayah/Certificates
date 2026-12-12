@@ -496,3 +496,6 @@ body.theme-dallah {
     --accent-text-dark: #5c4210;
 }
 body.theme-dallah .stat:nth-child(3) .stat-icon { background: linear-gradient(135deg, #e6c784, #b8892f); }
+
+/* Excel import: a note that doesn't stop the row being issued (e.g. no Arabic name). */
+.import-warn { color: #b54708; margin-inline-start: 6px; }

@@ -117,7 +117,7 @@ public static partial class CertificateRules
     public static string NormalizeArabicName(string? value) => Spaces().Replace((value ?? "").Trim(), " ");
 
     /// <summary>
-    /// The student's name in Arabic: required, in Arabic letters (no English letters), at most 150 characters.
+    /// The student's name in Arabic (optional on certificates: check it only when given): Arabic letters (no English letters), at most 150 characters.
     /// Returns an error message, or null when it is fine. Expects the value already normalized.
     /// </summary>
     public static string? CheckArabicName(string? value)

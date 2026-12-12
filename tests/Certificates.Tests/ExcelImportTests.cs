@@ -62,7 +62,7 @@ public class ExcelImportTests
     }
 
     [Fact]
-    public void Validation_requires_the_Arabic_name_in_Arabic_letters()
+    public void Arabic_name_is_optional_but_must_be_in_Arabic_letters()
     {
         var rows = new List<ImportRow>
         {
@@ -74,7 +74,9 @@ public class ExcelImportTests
 
         Assert.True(rows[0].IsValid);
         Assert.Equal("علي خان", rows[0].NameAr);
-        Assert.Contains("Arabic name is missing", rows[1].Errors);
+        Assert.True(rows[1].IsValid); // issued without an Arabic name
+        Assert.Contains("No Arabic name", rows[1].Warnings);
+        Assert.Empty(rows[0].Warnings);
         Assert.Contains("Type the name in Arabic letters", rows[2].Errors);
     }
 

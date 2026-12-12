@@ -75,6 +75,10 @@
         <div>
             Issue <b>@issueCount</b> certificate@(issueCount == 1 ? "" : "s"), numbers <b>@Model.FirstNumber</b>@(issueCount > 1 ? $" to {Model.LastNumber}" : "").
         </div>
+        @if (Model.NoArabicCount > 0)
+        {
+            <div class="alert alert-warn" style="margin:12px 0 0">@(Model.NoArabicCount == issueCount ? (issueCount == 1 ? "This certificate has" : "These certificates have") : $"{Model.NoArabicCount} of them have") no Arabic name: @(Model.NoArabicCount == 1 ? "it shows" : "they show") the English name only. To add Arabic names, fill the Name (Arabic) column and upload the file again.</div>
+        }
         <div class="actions">
             <button type="submit" class="btn btn-orange" id="issue-btn">Issue @issueCount certificate@(issueCount == 1 ? "" : "s") and open for printing</button>
             <span class="muted small">Rows marked in red are skipped. Fix them in Excel and import them again later.</span>
@@ -120,10 +124,12 @@
                     {
                         <span class="badge">Already has it</span>
                         <span class="small muted">@(Model.IncludeAlreadyIssued ? "a new one will be issued" : "skipped")</span>
+                        @if (r.Warnings.Count > 0) { <span class="small import-warn">· @string.Join("; ", r.Warnings)</span> }
                     }
                     else
                     {
                         <span class="badge badge-ok">OK</span>
+                        @if (r.Warnings.Count > 0) { <span class="small import-warn">@string.Join("; ", r.Warnings)</span> }
                     }
                 </td>
             </tr>

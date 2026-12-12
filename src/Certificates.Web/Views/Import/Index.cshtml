@@ -6,7 +6,7 @@
 <div class="page-head">
     <div>
         <h1>Excel import</h1>
-        <div class="muted">Issue many certificates at once from an Excel sheet with Name, Name (Arabic), QID and Nationality.</div>
+        <div class="muted">Issue many certificates at once from an Excel sheet with Name, QID and Nationality (and Name (Arabic) if you have it).</div>
     </div>
     <a class="btn btn-light" href="@Url.Action("Template")">⬇ Download Excel template</a>
 </div>
@@ -31,7 +31,7 @@
             <label for="file">Excel file (.xlsx)</label>
             <input id="file" name="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
             <span class="muted small">
-                First sheet, one student per row, with the headings <b>Name</b>, <b>Name (Arabic)</b>, <b>QID</b>, <b>Nationality</b>
+                First sheet, one student per row, with the headings <b>Name</b>, <b>QID</b>, <b>Nationality</b> and, if you have it, <b>Name (Arabic)</b>
                 (any column order; the template has them). Up to @ExcelImport.MaxRows rows.
             </span>
         </div>

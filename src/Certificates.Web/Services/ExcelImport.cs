@@ -20,6 +20,9 @@ public sealed class ImportRow
     public bool HasOwnPeriod => TrainingFrom is not null || TrainingTo is not null;
 
     public List<string> Errors { get; } = [];
+
+    /// <summary>Shown but not blocking, e.g. no Arabic name (the certificate is issued without one).</summary>
+    public List<string> Warnings { get; } = [];
     public bool AlreadyIssued { get; set; }
     public bool IsValid => Errors.Count == 0;
 }
@@ -98,13 +101,14 @@ public static class ExcelImport
         foreach (var row in rows)
         {
             row.Errors.Clear();
+            row.Warnings.Clear();
             row.Name = CertificateRules.NormalizeText(row.Name);
             row.NameAr = CertificateRules.NormalizeArabicName(row.NameAr);
             row.Nationality = CertificateRules.NormalizeText(row.Nationality);
             var qid = CertificateRules.NormalizeQatarId(row.QatarId);
             if (row.Name.Length == 0) row.Errors.Add("Name is missing");
             else if (row.Name.Length > 150) row.Errors.Add("Name is longer than 150 characters");
-            if (row.NameAr.Length == 0) row.Errors.Add("Arabic name is missing");
+            if (row.NameAr.Length == 0) row.Warnings.Add("No Arabic name"); // optional: printed without it
             else if (CertificateRules.CheckArabicName(row.NameAr) is { } arError) row.Errors.Add(arError.TrimEnd('.'));
             if (row.QatarId.Trim().Length == 0) row.Errors.Add("QID is missing");
             else if (!CertificateRules.IsValidQatarId(qid)) row.Errors.Add("QID must be 11 digits");
@@ -151,7 +155,7 @@ public static class ExcelImport
         optional.Style.Font.Bold = true;
         optional.Style.Fill.BackgroundColor = XLColor.FromHtml("#F07A26");
         optional.Style.Font.FontColor = XLColor.White;
-        ws.Cell(1, 2).CreateComment().AddText("The student's name in Arabic letters, as it should be printed on the certificate.");
+        ws.Cell(1, 2).CreateComment().AddText("Optional. The student's name in Arabic letters, as it should be printed on the certificate. Empty: the certificate shows the English name only.");
         ws.Cell(1, 5).CreateComment().AddText("Optional. Leave empty to use the training period typed on the check page for everyone.");
         ws.Column(1).Width = 40;
         ws.Column(2).Width = 34;

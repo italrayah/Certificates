@@ -171,7 +171,8 @@ public sealed class CertificateService(CertificatesDbContext db, BranchDirectory
                 throw new InvalidOperationException($"QID '{p.QatarId}' must be 11 digits.");
             if (string.IsNullOrWhiteSpace(p.Name) || string.IsNullOrWhiteSpace(p.Nationality))
                 throw new InvalidOperationException("Name and nationality are required.");
-            if (CertificateRules.CheckArabicName(CertificateRules.NormalizeArabicName(p.NameAr)) is { } nameError)
+            // The Arabic name is optional; when given it must be in Arabic letters.
+            if (CertificateRules.NormalizeArabicName(p.NameAr) is { Length: > 0 } ar && CertificateRules.CheckArabicName(ar) is { } nameError)
                 throw new InvalidOperationException($"{p.Name}: {nameError}");
             if (CertificateRules.CheckTrainingPeriod(p.TrainingFrom, p.TrainingTo, date) is { } periodError)
                 throw new InvalidOperationException($"{p.Name}: {periodError}");
@@ -232,7 +233,7 @@ public sealed class CertificateService(CertificatesDbContext db, BranchDirectory
             CourseDetailsEn = type.DetailsEn,
             CourseDetailsAr = type.DetailsAr,
             PersonName = CertificateRules.NormalizeText(p.Name),
-            PersonNameAr = CertificateRules.NormalizeArabicName(p.NameAr),
+            PersonNameAr = CertificateRules.NormalizeArabicName(p.NameAr) is { Length: > 0 } nameAr ? nameAr : null,
             QatarId = CertificateRules.NormalizeQatarId(p.QatarId),
             Nationality = CertificateRules.NormalizeText(p.Nationality),
             IssueDate = date,

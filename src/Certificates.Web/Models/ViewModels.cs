@@ -27,8 +27,8 @@ public sealed class IssueViewModel
     [Required(ErrorMessage = "Enter the name."), MaxLength(150), Display(Name = "Name (English)")]
     public string PersonName { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter the name in Arabic."), MaxLength(150), Display(Name = "Name (Arabic)")]
-    public string PersonNameAr { get; set; } = "";
+    [MaxLength(150), Display(Name = "Name (Arabic, optional)")]
+    public string? PersonNameAr { get; set; } = ""; // nullable: otherwise MVC makes it required
 
     [Required(ErrorMessage = "Enter the QID."), MaxLength(20), Display(Name = "QID")]
     public string QatarId { get; set; } = "";
@@ -175,6 +175,9 @@ public sealed class ImportPreviewViewModel
     public string RowsJson { get; init; } = "[]";
     public string? Error { get; set; }
     public int ErrorCount => Rows.Count(r => !r.IsValid);
+
+    /// <summary>Rows that will be issued without an Arabic name.</summary>
+    public int NoArabicCount => ToIssue.Count(r => r.NameAr.Length == 0);
     public int AlreadyIssuedCount => Rows.Count(r => r.AlreadyIssued);
 }
 
