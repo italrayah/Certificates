@@ -102,7 +102,16 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
         // of the two dates take the other one from the page.
         var people = preview.ToIssue.Select(r => new PersonRow(r.Name, r.NameAr, r.QatarId, r.Nationality,
             r.TrainingFrom ?? trainingFrom!.Value, r.TrainingTo ?? trainingTo!.Value)).ToList();
-        var issued = await certificates.IssueManyAsync(type.Id, people, User.GetUserId(), string.IsNullOrWhiteSpace(fileName) ? "import.xlsx" : fileName, issueDate, ct);
+        List<Certificate> issued;
+        try
+        {
+            issued = await certificates.IssueManyAsync(type.Id, people, User.GetUserId(), string.IsNullOrWhiteSpace(fileName) ? "import.xlsx" : fileName, issueDate, ct);
+        }
+        catch (InvalidOperationException ex) // e.g. the course has no code yet for course-code numbering
+        {
+            preview.Error = ex.Message;
+            return View("Preview", preview);
+        }
 
         TempData["Success"] = $"{issued.Count} certificates issued ({issued[0].Number} to {issued[^1].Number}).";
         return RedirectToAction("PrintBatch", "Certificates", new { id = issued[0].ImportBatchId });
@@ -141,7 +150,7 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
 
         var toIssue = rows.Where(r => r.IsValid && (includeAlreadyIssued || !r.AlreadyIssued)).ToList();
         var branch = await certificates.BranchAsync(ct);
-        var next = await certificates.GetNextSerialAsync(branch, ct);
+        var (firstNumber, lastNumber) = await certificates.PreviewNumbersAsync(branch, type, date, toIssue.Count, ct);
         return new ImportPreviewViewModel
         {
             Type = type,
@@ -149,8 +158,8 @@ public sealed class ImportController(CertificatesDbContext db, CertificateServic
             Rows = rows,
             ToIssue = toIssue,
             IncludeAlreadyIssued = includeAlreadyIssued,
-            FirstNumber = certificates.Format(branch, next),
-            LastNumber = certificates.Format(branch, next + Math.Max(0, toIssue.Count - 1)),
+            FirstNumber = firstNumber,
+            LastNumber = lastNumber,
             DefaultIssueDate = certificates.IssueDateForNow(),
             IssueDate = date,
             TrainingFrom = trainingFrom,

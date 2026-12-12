@@ -26,6 +26,18 @@ public sealed class CertificateOptions
     public string PublicBaseUrl { get; set; } = "";
 }
 
+/// <summary>How a branch builds its certificate numbers (stored in <see cref="Data.Branch.NumberStyle"/>).</summary>
+public static class NumberStyles
+{
+    /// <summary>Prefix + 6 digits, one running series for the branch: RDSC000025.</summary>
+    public const string Plain = "Plain";
+
+    /// <summary>Prefix / course code / year of the certificate date / letter + 4 digits: DDA/DRTP/2026/A0001.</summary>
+    public const string Coded = "Coded";
+
+    public static bool IsKnown(string? style) => style is Plain or Coded;
+}
+
 /// <summary>Pure rules (no database) so they can be unit tested.</summary>
 public static partial class CertificateRules
 {
@@ -122,6 +134,56 @@ public static partial class CertificateRules
     /// <summary>A branch's number prefix: 2 to 10 capital letters or digits, starting with a letter (e.g. RDSC).</summary>
     public static bool IsValidPrefix(string? prefix) =>
         prefix is { Length: >= 2 and <= 10 } && char.IsAsciiLetterUpper(prefix[0]) && prefix.All(c => char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c));
+
+    /// <summary>
+    /// Longest course code (DRTP). Prefix 10 + code 8 + year + letter/4 digits + three slashes = 30, the most a
+    /// certificate number can hold.
+    /// </summary>
+    public const int MaxCourseCodeLength = 8;
+
+    /// <summary>Numbers per letter in course-code numbering: A0001 … A9999, then B0001.</summary>
+    public const int CodedPerLetter = 9999;
+
+    /// <summary>Last number of a year's series: Z9999.</summary>
+    public const int MaxCodedSequence = 26 * CodedPerLetter;
+
+    /// <summary>A course code: 2 to 8 capital letters or digits, starting with a letter (e.g. DRTP).</summary>
+    public static bool IsValidCourseCode(string? code) =>
+        code is { Length: >= 2 and <= MaxCourseCodeLength } && char.IsAsciiLetterUpper(code[0]) && code.All(c => char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c));
+
+    /// <summary>The letter-and-digits part: 1 → A0001, 9999 → A9999, 10000 → B0001.</summary>
+    public static string FormatCodedSequence(int sequence)
+    {
+        if (sequence is < 1 or > MaxCodedSequence) throw new ArgumentOutOfRangeException(nameof(sequence));
+        var letter = (char)('A' + (sequence - 1) / CodedPerLetter);
+        var digits = (sequence - 1) % CodedPerLetter + 1;
+        return letter + digits.ToString("D4", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Number in course-code style: DDA/DRTP/2026/A0001.</summary>
+    public static string FormatCodedNumber(string prefix, string code, int year, int sequence) =>
+        $"{prefix}/{code}/{year.ToString(CultureInfo.InvariantCulture)}/{FormatCodedSequence(sequence)}";
+
+    /// <summary>
+    /// Reads "A0150" (or "a150", "B0001") back to its place in the series; null when it isn't one. Used when an admin
+    /// continues a series and to find the last one used.
+    /// </summary>
+    public static int? ParseCodedSequence(string? text)
+    {
+        var s = (text ?? "").Trim().ToUpperInvariant();
+        if (s.Length < 2 || !char.IsAsciiLetterUpper(s[0]) || s.Length > 5 || !s[1..].All(char.IsAsciiDigit)) return null;
+        var digits = int.Parse(s[1..], CultureInfo.InvariantCulture);
+        if (digits is < 1 or > CodedPerLetter) return null;
+        return (s[0] - 'A') * CodedPerLetter + digits;
+    }
+
+    /// <summary>A file name made from a certificate number and name: characters Windows doesn't allow (the / of
+    /// DDA/DRTP/2026/A0001) become a dash.</summary>
+    public static string SafeFileName(string name)
+    {
+        var bad = Path.GetInvalidFileNameChars();
+        return new string(name.Select(c => bad.Contains(c) ? '-' : c).ToArray());
+    }
 
     /// <summary>How many detail lines a certificate type may have (the Dallah design has room for two).</summary>
     public const int MaxDetailLines = 2;

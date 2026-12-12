@@ -323,6 +323,15 @@ td .ar { display: block; color: var(--muted); font-size: 13px; }
 
 /* ---- selecting certificates on the History page ---- */
 th.sel-col, td.sel-col { width: 38px; padding-right: 0; text-align: center; }
+/* History: a little tighter, and the Open / print button stays in view on the right when the table is wider than the page */
+.history-table th, .history-table td { padding-left: 12px; padding-right: 12px; }
+.history-table .num-col { min-width: 120px; }
+.history-table .act-col {
+    position: sticky; right: 0; white-space: nowrap; background: #fff;
+    box-shadow: -10px 0 12px -10px rgba(0, 0, 0, .18);
+}
+.history-table th.act-col { background: linear-gradient(#fcfaf9, #f7f2ef); }
+.history-table tbody tr:hover td.act-col { background: var(--tint-hover); }
 td.sel-col input, th.sel-col input { cursor: pointer; }
 td.sel-col input:disabled { cursor: not-allowed; opacity: .4; }
 tbody tr.row-selected td { background: var(--tint); }

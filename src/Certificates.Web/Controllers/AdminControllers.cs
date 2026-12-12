@@ -18,34 +18,51 @@ public sealed class CertificateTypesController(CertificatesDbContext db, BranchD
         var types = await db.CertificateTypes.AsNoTracking().OrderByDescending(t => t.IsActive).ThenBy(t => t.NameEn).ToListAsync(ct);
         ViewBag.Counts = await db.Certificates.GroupBy(c => c.CertificateTypeId)
             .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
-        ViewBag.BranchName = (await branches.CurrentAsync(ct)).NameEn;
+        var branch = await branches.CurrentAsync(ct);
+        ViewBag.BranchName = branch.NameEn;
+        ViewBag.UsesCourseCodes = branch.UsesCourseCodes;
         return View(types);
     }
 
     [HttpGet]
-    public IActionResult Create() => View("Edit", new CertificateTypeEditModel());
+    public async Task<IActionResult> Create(CancellationToken ct) => View("Edit", await FillAsync(new CertificateTypeEditModel(), ct));
 
     [HttpGet]
     public async Task<IActionResult> Edit(int id, CancellationToken ct)
     {
         var t = await db.CertificateTypes.SingleOrDefaultAsync(x => x.Id == id, ct);
         if (t is null) return NotFound();
-        return View(new CertificateTypeEditModel { Id = t.Id, NameEn = t.NameEn, NameAr = t.NameAr, DetailsEn = t.DetailsEn, DetailsAr = t.DetailsAr, IsActive = t.IsActive });
+        return View(await FillAsync(new CertificateTypeEditModel
+        {
+            Id = t.Id, NameEn = t.NameEn, NameAr = t.NameAr, DetailsEn = t.DetailsEn, DetailsAr = t.DetailsAr, NumberCode = t.NumberCode, IsActive = t.IsActive,
+        }, ct));
     }
 
     [HttpPost]
     public async Task<IActionResult> Save(CertificateTypeEditModel model, CancellationToken ct)
     {
+        await FillAsync(model, ct);
         model.NameEn = (model.NameEn ?? "").Trim();
         model.NameAr = (model.NameAr ?? "").Trim();
         model.DetailsEn = CertificateRules.NormalizeLines(model.DetailsEn);
         model.DetailsAr = CertificateRules.NormalizeLines(model.DetailsAr);
+        model.NumberCode = string.IsNullOrWhiteSpace(model.NumberCode) ? null : model.NumberCode.Trim().ToUpperInvariant();
         if (CertificateRules.LineCount(model.DetailsEn) > CertificateRules.MaxDetailLines)
             ModelState.AddModelError(nameof(model.DetailsEn), $"Use at most {CertificateRules.MaxDetailLines} lines.");
         if (CertificateRules.LineCount(model.DetailsAr) > CertificateRules.MaxDetailLines)
             ModelState.AddModelError(nameof(model.DetailsAr), $"Use at most {CertificateRules.MaxDetailLines} lines.");
         if (await db.CertificateTypes.AnyAsync(t => t.NameEn == model.NameEn && t.Id != model.Id, ct))
             ModelState.AddModelError(nameof(model.NameEn), "A certificate with this English name already exists.");
+        // The course code is part of the number (DDA/DRTP/2026/A0001); each course counts on its own, so two courses
+        // of the branch can't share one.
+        if (model.NumberCode is null)
+        {
+            if (model.UsesCourseCodes) ModelState.AddModelError(nameof(model.NumberCode), "Enter the course code for the numbers (e.g. DRTP).");
+        }
+        else if (!CertificateRules.IsValidCourseCode(model.NumberCode))
+            ModelState.AddModelError(nameof(model.NumberCode), $"Use 2 to {CertificateRules.MaxCourseCodeLength} capital letters or digits, starting with a letter (e.g. DRTP).");
+        else if (await db.CertificateTypes.Where(t => t.NumberCode == model.NumberCode && t.Id != model.Id).Select(t => t.NameEn).FirstOrDefaultAsync(ct) is { } other)
+            ModelState.AddModelError(nameof(model.NumberCode), $"\"{other}\" already uses this code. Each course needs its own.");
         if (!ModelState.IsValid) return View("Edit", model);
 
         CertificateType? type;
@@ -64,10 +81,19 @@ public sealed class CertificateTypesController(CertificatesDbContext db, BranchD
         type.NameAr = model.NameAr;
         type.DetailsEn = model.DetailsEn;
         type.DetailsAr = model.DetailsAr;
+        type.NumberCode = model.NumberCode;
         type.IsActive = model.IsActive;
         await db.SaveChangesAsync(ct);
-        TempData["Success"] = $"Saved \"{type.NameEn}\". Certificates already issued keep the name they were printed with.";
+        TempData["Success"] = $"Saved \"{type.NameEn}\". Certificates already issued keep the name and number they were printed with.";
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<CertificateTypeEditModel> FillAsync(CertificateTypeEditModel model, CancellationToken ct)
+    {
+        var branch = await branches.CurrentAsync(ct);
+        model.UsesCourseCodes = branch.UsesCourseCodes;
+        model.Prefix = branch.NumberPrefix;
+        return model;
     }
 }
 
@@ -231,23 +257,71 @@ public sealed class SettingsController(CertificatesDbContext db, CertificateServ
         return View(await BuildAsync(model.NextSerial, ct));
     }
 
+    /// <summary>Course-code numbering: where one course's series of a year continues (e.g. A0150 after paper certificates).</summary>
+    [HttpPost]
+    public async Task<IActionResult> SetSeries(string? seriesCode, int seriesYear, string? seriesNext, CancellationToken ct)
+    {
+        var code = (seriesCode ?? "").Trim().ToUpperInvariant();
+        var next = CertificateRules.ParseCodedSequence(seriesNext);
+        try
+        {
+            if (next is null) throw new InvalidOperationException("Enter the next number as a letter and up to 4 digits, e.g. A0150.");
+            await certificates.SetNextCodedAsync(code, seriesYear, next.Value, ct);
+            var branch = await certificates.BranchAsync(ct);
+            TempData["Success"] = $"The next {code} certificate of {seriesYear} will be {CertificateRules.FormatCodedNumber(branch.NumberPrefix, code, seriesYear, next.Value)}.";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (InvalidOperationException ex)
+        {
+            ModelState.AddModelError("SeriesNext", ex.Message);
+            var model = await BuildAsync(null, ct);
+            model.SeriesCode = code;
+            model.SeriesYear = seriesYear;
+            model.SeriesNext = seriesNext;
+            return View(nameof(Index), model);
+        }
+    }
+
     private async Task<SettingsViewModel> BuildAsync(int? typed, CancellationToken ct)
     {
         var branch = await certificates.BranchAsync(ct);
         var next = await certificates.GetNextSerialAsync(branch, ct);
         var last = await db.Certificates.OrderByDescending(c => c.Serial).Select(c => c.Number).FirstOrDefaultAsync(ct);
         var o = options.Value;
-        return new SettingsViewModel
+        var model = new SettingsViewModel
         {
             NextSerial = typed ?? next,
             NextNumberPreview = certificates.Format(branch, next),
             LastIssuedNumber = last,
             BranchName = branch.NameEn,
             Prefix = branch.NumberPrefix,
+            UsesCourseCodes = branch.UsesCourseCodes,
             IssueDateOffsetDays = o.IssueDateOffsetDays,
             TimeZone = o.TimeZone,
             PublicBaseUrl = string.IsNullOrWhiteSpace(o.PublicBaseUrl) ? "(not set: uses the address the portal is opened with)" : o.PublicBaseUrl,
         };
+        if (branch.UsesCourseCodes)
+        {
+            var date = certificates.IssueDateForNow();
+            model.SeriesYear = date.Year;
+            var types = await db.CertificateTypes.AsNoTracking().OrderByDescending(t => t.IsActive).ThenBy(t => t.NameEn).ToListAsync(ct);
+            model.TypesWithoutCode = types.Where(t => t.IsActive && t.NumberCode is null).Select(t => t.NameEn).ToList();
+            foreach (var t in types.Where(t => t.NumberCode is not null))
+            {
+                var seq = await certificates.GetNextCodedAsync(branch.Id, t.NumberCode!, date.Year, ct);
+                model.Series.Add(new CourseSeriesRow
+                {
+                    Code = t.NumberCode!,
+                    Course = t.NameEn,
+                    IsActive = t.IsActive,
+                    NextNumber = seq <= CertificateRules.MaxCodedSequence
+                        ? CertificateRules.FormatCodedNumber(branch.NumberPrefix, t.NumberCode!, date.Year, seq)
+                        : "(series full)",
+                });
+            }
+            model.NextNumberPreview = await certificates.NextNumberLabelAsync(branch, ct);
+        }
+        return model;
     }
 }
 
@@ -270,14 +344,14 @@ public sealed class BranchesController(CertificatesDbContext db, CertificateServ
                 Certificates = await db.Certificates.IgnoreQueryFilters().CountAsync(c => c.BranchId == b.Id, ct),
                 Types = await db.CertificateTypes.IgnoreQueryFilters().CountAsync(t => t.BranchId == b.Id && t.IsActive, ct),
                 Users = await db.Users.CountAsync(u => u.BranchId == b.Id && u.IsActive, ct),
-                NextNumber = certificates.Format(b, await certificates.GetNextSerialAsync(b, ct)),
+                NextNumber = await certificates.NextNumberLabelAsync(b, ct),
             });
         }
         return View(list);
     }
 
     [HttpGet]
-    public IActionResult Create() => View("Edit", new BranchEditModel { Design = CertificateDesigns.All[0].Key });
+    public IActionResult Create() => View("Edit", new BranchEditModel { Design = CertificateDesigns.All[0].Key, NumberStyle = NumberStyles.Plain });
 
     [HttpGet]
     public async Task<IActionResult> Edit(int id, CancellationToken ct)
@@ -286,7 +360,7 @@ public sealed class BranchesController(CertificatesDbContext db, CertificateServ
         if (b is null) return NotFound();
         return View(new BranchEditModel
         {
-            Id = b.Id, NameEn = b.NameEn, NameAr = b.NameAr, NumberPrefix = b.NumberPrefix, Design = b.Design,
+            Id = b.Id, NameEn = b.NameEn, NameAr = b.NameAr, NumberPrefix = b.NumberPrefix, NumberStyle = b.NumberStyle, Design = b.Design,
             IssuedCount = await db.Certificates.IgnoreQueryFilters().CountAsync(c => c.BranchId == b.Id, ct),
         });
     }
@@ -306,6 +380,9 @@ public sealed class BranchesController(CertificatesDbContext db, CertificateServ
             model.IssuedCount = await db.Certificates.IgnoreQueryFilters().CountAsync(c => c.BranchId == branch.Id, ct);
         }
         var prefixChanged = branch is not null && branch.NumberPrefix != model.NumberPrefix;
+        var styleChanged = branch is not null && branch.NumberStyle != model.NumberStyle;
+        if (!NumberStyles.IsKnown(model.NumberStyle))
+            ModelState.AddModelError(nameof(model.NumberStyle), "Choose how the numbers look.");
 
         // The prefix can change at any time: it applies to new certificates only. Issued certificates keep the number
         // they were printed with (stored in full), and the branch's counter only goes up, so its own numbers never repeat.
@@ -316,7 +393,8 @@ public sealed class BranchesController(CertificatesDbContext db, CertificateServ
         // A prefix another branch used before (its old certificates still carry it) could repeat one of their numbers.
         // The prefix is letters and digits only (checked above), so it is safe inside LIKE.
         else if (await db.Certificates.IgnoreQueryFilters()
-                     .AnyAsync(c => c.BranchId != model.Id && EF.Functions.Like(c.Number, model.NumberPrefix + "[0-9]%"), ct))
+                     .AnyAsync(c => c.BranchId != model.Id && (EF.Functions.Like(c.Number, model.NumberPrefix + "[0-9]%")
+                                                               || EF.Functions.Like(c.Number, model.NumberPrefix + "/%")), ct))
             ModelState.AddModelError(nameof(model.NumberPrefix), "Certificates of another branch already carry this prefix (from before). Choose a different one.");
         if (CertificateDesigns.All.All(d => d.Key != model.Design))
             ModelState.AddModelError(nameof(model.Design), "Choose the design.");
@@ -332,15 +410,23 @@ public sealed class BranchesController(CertificatesDbContext db, CertificateServ
         branch.NameEn = model.NameEn;
         branch.NameAr = model.NameAr;
         branch.NumberPrefix = model.NumberPrefix;
+        branch.NumberStyle = model.NumberStyle;
         branch.Design = model.Design;
         await db.SaveChangesAsync(ct);
         await certificates.EnsureCounterAsync(branch.Id, ct);
 
+        // Course-code numbering needs a code on every course of the branch before it can issue.
+        var missingCodes = branch.UsesCourseCodes
+            ? await db.CertificateTypes.IgnoreQueryFilters().CountAsync(t => t.BranchId == branch.Id && t.IsActive && t.NumberCode == null, ct)
+            : 0;
+        var codesHint = missingCodes > 0
+            ? $" {missingCodes} certificate type{(missingCodes == 1 ? " has" : "s have")} no course code yet: switch to the branch and add one under Certificate types (e.g. DRTP) before issuing."
+            : "";
         TempData["Success"] = model.Id == 0
-            ? $"Branch \"{branch.NameEn}\" added. Switch to it (top bar) to add its certificate types; then add its staff under Users."
-            : prefixChanged
-                ? $"Branch \"{branch.NameEn}\" saved. The next certificate will be {certificates.Format(branch, await certificates.GetNextSerialAsync(branch, ct))}; certificates already issued keep their numbers."
-                : $"Branch \"{branch.NameEn}\" saved.";
+            ? $"Branch \"{branch.NameEn}\" added. Switch to it (top bar) to add its certificate types; then add its staff under Users." + codesHint
+            : prefixChanged || styleChanged
+                ? $"Branch \"{branch.NameEn}\" saved. The next certificate will be {await certificates.NextNumberLabelAsync(branch, ct)}; certificates already issued keep their numbers." + codesHint
+                : $"Branch \"{branch.NameEn}\" saved." + codesHint;
         return RedirectToAction(nameof(Index));
     }
 

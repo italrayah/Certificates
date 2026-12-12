@@ -128,7 +128,7 @@ public sealed class MailController(CertificatesDbContext db, MailQueue queue, Ce
         var batch = await db.ImportBatches.AsNoTracking().SingleOrDefaultAsync(b => b.Id == batchId, ct);
         if (batch is null) return NotFound();
         return File(EmailSheet.Template(certs), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            $"Emails {batch.FirstNumber}-{batch.LastNumber}.xlsx");
+            CertificateRules.SafeFileName($"Emails {batch.FirstNumber} to {batch.LastNumber}.xlsx"));
     }
 
     [HttpPost, RequestSizeLimit(MaxFileBytes + 1024 * 1024)]

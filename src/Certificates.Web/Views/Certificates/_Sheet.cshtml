@@ -3,7 +3,7 @@
 @{
     var c = Model.Certificate;
     // File name when this certificate is saved as its own PDF (ZIP download), without characters Windows doesn't allow.
-    var fileName = string.Concat($"{c.Number} - {c.PersonName}.pdf".Split(System.IO.Path.GetInvalidFileNameChars()));
+    var fileName = CertificateRules.SafeFileName($"{c.Number} - {c.PersonName}.pdf");
     // The Arabic sentence reads better without the brackets: "دورة القيادة الدفاعية للدراجة النارية".
     var courseArPlain = System.Text.RegularExpressions.Regex.Replace(c.CourseNameAr.Replace("(", " ").Replace(")", " "), @"\s+", " ").Trim();
     // "safe riding" for motorcycle courses, "safe driving" for the others.

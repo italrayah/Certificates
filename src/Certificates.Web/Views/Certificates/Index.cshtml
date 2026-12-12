@@ -164,9 +164,9 @@
 </div>
 
 <div class="table-wrap">
-    <table>
+    <table class="history-table">
         <thead>
-            <tr><th class="sel-col"><input type="checkbox" id="select-page" title="Select all valid certificates on this page" /></th><th>Number</th><th>Name</th><th>QID</th><th>Nationality</th><th>Certificate</th><th>Certificate date</th><th>Issued</th><th></th></tr>
+            <tr><th class="sel-col"><input type="checkbox" id="select-page" title="Select all valid certificates on this page" /></th><th>Number</th><th>Name</th><th>QID</th><th>Nationality</th><th>Certificate</th><th>Certificate date</th><th>Issued</th><th class="act-col"></th></tr>
         </thead>
         <tbody>
         @if (Model.Items.Count == 0)
@@ -198,8 +198,9 @@
                         <input type="checkbox" class="sel" value="@c.Id" data-number="@c.Number" title="Select @c.Number" />
                     }
                 </td>
-                <td style="white-space:nowrap">
-                    <b>@c.Number</b><br />
+                <td class="num-col">
+                    @* Long course-code numbers (DDA/DRTP/2026/A0001) may wrap after a "/" so the table fits. *@
+                    <b>@Html.Raw(string.Join("/<wbr />", c.Number.Split('/').Select(System.Net.WebUtility.HtmlEncode)))</b><br />
                     @if (c.IsRevoked)
                     {
                         <span class="badge badge-bad" title="@(row.CancelledOnLocal is { } co ? $"Cancelled {CertificateHistory.FormatDateTime(co)} by {row.CancelledBy}" : "")@(c.RevokeReason is null ? "" : $" — {c.RevokeReason}")">Cancelled</span>
@@ -226,7 +227,7 @@
                         <span class="badge">Single</span>
                     }
                 </td>
-                <td style="white-space:nowrap"><a class="btn btn-light btn-sm" href="@Url.Action("Print", new { id = c.Id })">Open / print</a></td>
+                <td class="act-col"><a class="btn btn-light btn-sm" href="@Url.Action("Print", new { id = c.Id })">Open / print</a></td>
             </tr>
         }
         </tbody>

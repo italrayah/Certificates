@@ -34,9 +34,21 @@
             }
             else
             {
-                <span class="muted small">Numbers become prefix + 6 digits (e.g. @(string.IsNullOrEmpty(Model.NumberPrefix) ? "RDSB" : Model.NumberPrefix)000001). Must differ from every other branch.</span>
+                <span class="muted small">The start of every number of this branch (see Number format). Must differ from every other branch.</span>
             }
             <span asp-validation-for="NumberPrefix"></span>
+        </div>
+        @{ var p = string.IsNullOrEmpty(Model.NumberPrefix) ? "DDA" : Model.NumberPrefix; }
+        <div class="field">
+            <label asp-for="NumberStyle"></label>
+            <select asp-for="NumberStyle">
+                <option value="@NumberStyles.Plain" selected="@(Model.NumberStyle == NumberStyles.Plain)">Prefix + 6 digits · @(p)000001</option>
+                <option value="@NumberStyles.Coded" selected="@(Model.NumberStyle == NumberStyles.Coded)">Prefix / course code / year / letter + 4 digits · @p/DRTP/@DateTime.Today.Year/A0001</option>
+            </select>
+            <span class="muted small">With course codes, each certificate type gets its own code (set under Certificate types) and its own series,
+                which starts again at A0001 every year (the year of the certificate date). After A9999 comes B0001.
+                A change applies to new certificates only.</span>
+            <span asp-validation-for="NumberStyle"></span>
         </div>
         <div class="field">
             <label asp-for="Design"></label>

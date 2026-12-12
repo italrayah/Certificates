@@ -611,3 +611,44 @@ END;
 
 COMMIT;
 GO
+
+-- Course-code numbering (2026-12-12): a branch can number DDA/DRTP/2026/A0001 (prefix / course code / year /
+-- letter + 4 digits). Adds the branch's number format (Plain for every existing branch) and a course code per type.
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212085032_CourseCodeNumbering'
+)
+BEGIN
+    ALTER TABLE [CertificateTypes] ADD [NumberCode] varchar(8) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212085032_CourseCodeNumbering'
+)
+BEGIN
+    ALTER TABLE [Branches] ADD [NumberStyle] varchar(20) NOT NULL DEFAULT 'Plain';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212085032_CourseCodeNumbering'
+)
+BEGIN
+    EXEC(N'UPDATE [Branches] SET [NumberStyle] = ''Plain''
+    WHERE [Id] = 1;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261212085032_CourseCodeNumbering'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261212085032_CourseCodeNumbering', N'10.0.15');
+END;
+
+COMMIT;
+GO

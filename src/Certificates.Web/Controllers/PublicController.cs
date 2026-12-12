@@ -79,7 +79,7 @@ public sealed class PublicController(CertificatesDbContext db, CertificateServic
             Sheets = sheets,
             IsPublic = true,
             Heading = certs.Count == 1 ? $"{first.Number} · {first.PersonName}" : $"{certs.Count} certificates{(partLabel is null ? "" : $" ({partLabel})")}",
-            PdfFileName = string.Concat(name.Split(Path.GetInvalidFileNameChars())),
+            PdfFileName = CertificateRules.SafeFileName(name),
             BackUrl = backUrl,
         });
     }

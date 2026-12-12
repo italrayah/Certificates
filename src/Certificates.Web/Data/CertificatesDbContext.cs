@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Certificates.Web.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Certificates.Web.Data;
 
@@ -35,6 +36,8 @@ public sealed class CertificatesDbContext(DbContextOptions<CertificatesDbContext
             e.Property(x => x.NameAr).HasMaxLength(150).IsRequired();
             e.Property(x => x.NumberPrefix).HasMaxLength(10).IsUnicode(false).IsRequired();
             e.Property(x => x.Design).HasMaxLength(40).IsUnicode(false).IsRequired();
+            e.Property(x => x.NumberStyle).HasMaxLength(20).IsUnicode(false).IsRequired().HasDefaultValue(NumberStyles.Plain);
+            e.Ignore(x => x.UsesCourseCodes);
             e.Property(x => x.CreatedUtc).HasDefaultValueSql("SYSUTCDATETIME()");
             e.HasIndex(x => x.NumberPrefix).IsUnique();
             e.HasData(new Branch
@@ -64,6 +67,7 @@ public sealed class CertificatesDbContext(DbContextOptions<CertificatesDbContext
             e.Property(x => x.NameAr).HasMaxLength(200).IsRequired();
             e.Property(x => x.DetailsEn).HasMaxLength(300);
             e.Property(x => x.DetailsAr).HasMaxLength(300);
+            e.Property(x => x.NumberCode).HasMaxLength(CertificateRules.MaxCourseCodeLength).IsUnicode(false);
             e.Property(x => x.CreatedUtc).HasDefaultValueSql("SYSUTCDATETIME()");
             e.HasIndex(x => new { x.BranchId, x.NameEn }).IsUnique();
             e.HasOne<Branch>().WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);

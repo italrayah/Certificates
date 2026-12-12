@@ -62,8 +62,7 @@
             @if (isAdmin)
             {
                 <span class="nav-sep" aria-hidden="true"></span>
-                <a class="@(page == "types" ? "active" : "")" href="@Url.Action("Index", "CertificateTypes")">Certificate types</a>
-                <a class="@(page == "users" ? "active" : "")" href="@Url.Action("Index", "Users")">Users</a>
+                <a class="@(page == "types" ? "active" : "")" href="@Url.Action("Index", "CertificateTypes")">Certificate types</a>                <a class="@(page == "users" ? "active" : "")" href="@Url.Action("Index", "Users")">Users</a>
                 <a class="@(page == "settings" ? "active" : "")" href="@Url.Action("Index", "Settings")">Numbering</a>
             }
             @if (allBranches)

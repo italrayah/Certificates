@@ -3,6 +3,7 @@
     ViewData["Title"] = "Certificate types";
     ViewData["Page"] = "types";
     var counts = (Dictionary<int, int>)ViewBag.Counts;
+    var codes = (bool)ViewBag.UsesCourseCodes;
 }
 <div class="page-head">
     <div>
@@ -14,17 +15,21 @@
 
 <div class="table-wrap">
     <table>
-        <thead><tr><th>Name (English)</th><th>Name (Arabic)</th><th>Issued</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Name (English)</th><th>Name (Arabic)</th>@if (codes) { <th>Course code</th> }<th>Issued</th><th>Status</th><th></th></tr></thead>
         <tbody>
         @if (Model.Count == 0)
         {
-            <tr><td colspan="5" class="muted">No certificate types yet.</td></tr>
+            <tr><td colspan="@(codes ? 6 : 5)" class="muted">No certificate types yet.</td></tr>
         }
         @foreach (var t in Model)
         {
             <tr>
                 <td>@t.NameEn</td>
                 <td dir="rtl" style="text-align:right">@t.NameAr</td>
+                @if (codes)
+                {
+                    <td>@if (t.NumberCode is null) { <span class="badge badge-bad">missing</span> } else { <b>@t.NumberCode</b> }</td>
+                }
                 <td>@(counts.TryGetValue(t.Id, out var n) ? n : 0)</td>
                 <td>@if (t.IsActive) { <span class="badge badge-ok">Active</span> } else { <span class="badge">Hidden</span> }</td>
                 <td><a class="btn btn-light btn-sm" href="@Url.Action("Edit", new { id = t.Id })">Edit</a></td>

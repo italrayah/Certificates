@@ -11,7 +11,7 @@
 </div>
 
 <div class="summary">
-    <div><span class="muted small">Certificate number (automatic)</span><b>@Model.NextNumber</b></div>
+    <div><span class="muted small">Certificate number (automatic)</span><b id="next-number" data-none="@Model.NumberWithoutType">@Model.NextNumber</b></div>
     <div class="date-card">
         <label asp-for="IssueDate" class="muted small" style="font-weight:400">Certificate date (default: today + 2 days)</label>
         <input asp-for="IssueDate" type="date" form="issue-form" class="date-input"
@@ -48,7 +48,7 @@
                 <option value="">— choose —</option>
                 @foreach (var t in Model.Types)
                 {
-                    <option value="@t.Id" selected="@(Model.CertificateTypeId == t.Id)">@t.NameEn  —  @t.NameAr</option>
+                    <option value="@t.Id" selected="@(Model.CertificateTypeId == t.Id)" data-next="@(Model.NextNumbers.GetValueOrDefault(t.Id))">@t.NameEn  —  @t.NameAr</option>
                 }
             </select>
             <span asp-validation-for="CertificateTypeId"></span>
@@ -135,6 +135,16 @@
         }
         from.addEventListener('change', link);
         link();
+
+        // Numbering by course code (DDA/DRTP/2026/A0001): the number shown follows the certificate chosen.
+        var type = document.getElementById('CertificateTypeId'), number = document.getElementById('next-number');
+        function showNumber() {
+            var opt = type.options[type.selectedIndex];
+            if (opt && opt.dataset.next) number.textContent = opt.dataset.next;
+            else if (!opt || !opt.value) number.textContent = number.dataset.none;
+        }
+        type.addEventListener('change', showNumber);
+        showNumber();
     })();
 </script>
 }

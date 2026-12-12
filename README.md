@@ -12,7 +12,7 @@ printed on A4 landscape with a QR code that anyone can scan to check the certifi
 | Certificate (course) | Picked from the list admins keep under **Certificate types** (English + Arabic name) |
 | Name, QID, Nationality | Typed by staff. Name and nationality are printed in capitals; QID must be 11 digits |
 | Name (Arabic) | Typed by staff (required for new certificates, Arabic letters only); printed above the English name |
-| Certificate number | Automatic: the branch's prefix + 6 digits (`RDSC000025`), one after another per branch, never reused |
+| Certificate number | Automatic, never reused. Per branch, either prefix + 6 digits (`RDSC000025`, one series for the branch) or by course code (`DDA/DRTP/2026/A0001`, see below) |
 | Date of issue | Default: day of issue + 2 days, Qatar time (staff may change it) |
 | Training period | From / To, typed by staff (required). Must end on or before the date of issue |
 | QR code | Automatic: opens `<PublicBaseUrl>/verify/<random code>` |
@@ -45,7 +45,17 @@ own number series, certificate design, certificate types, imports, emails and hi
     `logo.png`; `signature.png` = Academy Manager's signature and `stamp.png` = academy stamp, both transparent PNGs
     made from photos; without a file that part is left empty for signing/stamping by hand). It prints the
     certificate type's **course details** (up to 2 lines per language, set under Certificate types), plus a QR code
-    bottom right. The training period is not printed on it (it shows on the QR check page).
+    bottom right. The training period is not printed on it (it shows on the QR check page). Layout of the
+    designer's final PDF (12-12-2026): nationality left, name in the middle, QID right.
+- **Number format** (per branch, on the Branches page; applies to new certificates only):
+  - *Prefix + 6 digits*: `RDSC000025`, one running series for the branch (Al Rayah). Numbering page: continue
+    after old certificates.
+  - *Course code*: `DDA/DRTP/2026/A0001` = prefix / the certificate type's **course code** (set under Certificate
+    types, required, different per course) / year of the certificate date / letter + 4 digits. Each course code has
+    its own series per year, starting at A0001 every year; after A9999 comes B0001 (up to Z9999). The counters are
+    rows `Certificate:<branch>:<code>:<year>` in `NumberCounters`, made on first use. Numbering page: the next number
+    of each course this year, and "continue a course's numbers" (e.g. A0150 after paper certificates; it can't go
+    back to a number already used). File names turn the `/` into `-` (`DDA-DRTP-2026-A0001 - NAME.pdf`).
 - Upgrading: the `Branches` migration puts everything that existed into branch 1 (Al Rayah, prefix `RDSC`); its
   numbering carries on. Existing staff logins go to branch 1; existing admins become *All branches* admins.
 

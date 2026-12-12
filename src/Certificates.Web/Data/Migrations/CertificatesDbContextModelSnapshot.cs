@@ -107,6 +107,14 @@ namespace Certificates.Web.Data.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(10)");
 
+                    b.Property<string>("NumberStyle")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("Plain");
+
                     b.HasKey("Id");
 
                     b.HasIndex("NumberPrefix")
@@ -122,7 +130,8 @@ namespace Certificates.Web.Data.Migrations
                             Design = "TemplateB",
                             NameAr = "مدرسة الراية للسواقة",
                             NameEn = "Al Rayah Driving School",
-                            NumberPrefix = "RDSC"
+                            NumberPrefix = "RDSC",
+                            NumberStyle = "Plain"
                         });
                 });
 
@@ -285,6 +294,11 @@ namespace Certificates.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NumberCode")
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)");
 
                     b.HasKey("Id");
 

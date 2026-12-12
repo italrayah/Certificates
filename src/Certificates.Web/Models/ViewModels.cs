@@ -52,6 +52,12 @@ public sealed class IssueViewModel
     public List<CertificateType> Types { get; set; } = [];
     public List<Certificate> Existing { get; set; } = [];
     public string NextNumber { get; set; } = "";
+
+    /// <summary>Course-code numbering: the next number of each type (the page shows the chosen one's).</summary>
+    public Dictionary<int, string> NextNumbers { get; set; } = [];
+
+    /// <summary>What the number box shows while no certificate is chosen.</summary>
+    public string NumberWithoutType { get; set; } = "";
     public DateOnly DefaultIssueDate { get; set; }
     public List<string> NationalitySuggestions { get; set; } = [];
 }
@@ -197,6 +203,14 @@ public sealed class CertificateTypeEditModel
     [MaxLength(300, ErrorMessage = "Keep the details under 300 characters."), Display(Name = "Course details (Arabic, optional)")]
     public string? DetailsAr { get; set; }
 
+    /// <summary>Course code in the number (DRTP in DDA/DRTP/2026/A0001), for branches that number by course code.</summary>
+    [MaxLength(20), Display(Name = "Course code (in the certificate number)")]
+    public string? NumberCode { get; set; }
+
+    /// <summary>Filled by the controller: the branch numbers by course code, so the code is asked for (and required).</summary>
+    public bool UsesCourseCodes { get; set; }
+    public string Prefix { get; set; } = "";
+
     [Display(Name = "Active (can be issued)")]
     public bool IsActive { get; set; } = true;
 }
@@ -259,6 +273,10 @@ public sealed class BranchEditModel
     [Required(ErrorMessage = "Enter the number prefix."), MaxLength(10), Display(Name = "Certificate number prefix")]
     public string NumberPrefix { get; set; } = "";
 
+    /// <summary><see cref="Certificates.Web.Services.NumberStyles"/>: Plain (RDSC000025) or Coded (DDA/DRTP/2026/A0001).</summary>
+    [Required(ErrorMessage = "Choose how the numbers look."), Display(Name = "Number format")]
+    public string NumberStyle { get; set; } = Certificates.Web.Services.NumberStyles.Plain;
+
     [Required(ErrorMessage = "Choose the design."), Display(Name = "Certificate design")]
     public string Design { get; set; } = "";
 
@@ -287,4 +305,24 @@ public sealed class SettingsViewModel
     public int IssueDateOffsetDays { get; set; }
     public string TimeZone { get; set; } = "";
     public string PublicBaseUrl { get; set; } = "";
+
+    /// <summary>The branch numbers by course code (DDA/DRTP/2026/A0001): one series per course and year.</summary>
+    public bool UsesCourseCodes { get; set; }
+    public List<CourseSeriesRow> Series { get; set; } = [];
+
+    /// <summary>Active types without a course code: they can't be issued until one is added.</summary>
+    public List<string> TypesWithoutCode { get; set; } = [];
+
+    /// <summary>The "continue a course's series" form.</summary>
+    public string? SeriesCode { get; set; }
+    public int SeriesYear { get; set; }
+    public string? SeriesNext { get; set; }
+}
+
+public sealed class CourseSeriesRow
+{
+    public string Code { get; init; } = "";
+    public string Course { get; init; } = "";
+    public bool IsActive { get; init; }
+    public string NextNumber { get; init; } = "";
 }

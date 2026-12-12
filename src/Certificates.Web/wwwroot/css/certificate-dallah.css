@@ -31,10 +31,10 @@
 
 /* Three columns: label (baseline 82) and the value(s) under it */
 .dl-col { top: 75.6mm; height: 24mm; text-align: center; }
-.dl-col-name { left: 205mm; width: 70mm; }   /* label centred at 240 mm; stays inside the frame (long names shrink) */
-.dl-col-qid  { left: 95mm;  width: 80mm; }   /* 135 mm */
-.dl-col-nat  { left: 31mm;  width: 82mm; }   /* 72 mm */
-.dl-label { font-weight: 700; font-size: 11.5pt; line-height: 10mm; white-space: nowrap; }
+/* Final design (12-12-2026): nationality on the left, name in the middle, QID on the right */
+.dl-col-nat  { left: 40mm;  width: 70mm; }   /* label centred at 75 mm */
+.dl-col-name { left: 110mm; width: 78mm; }   /* 149 mm; long names shrink to fit */
+.dl-col-qid  { left: 187mm; width: 70mm; }   /* 222 mm */.dl-label { font-weight: 700; font-size: 11.5pt; line-height: 10mm; white-space: nowrap; }
 .dl-label [dir="rtl"] { font-size: 11pt; }
 .dl-label-bar { padding: 0 .6mm; }
 .dl-value-ar, .dl-value { position: absolute; left: 0; right: 0; white-space: nowrap; line-height: 8mm; color: var(--dl-navy); }

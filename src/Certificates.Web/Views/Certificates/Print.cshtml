@@ -9,7 +9,7 @@
     // File name for "Download PDF", without characters Windows doesn't allow.
     var pdfName = isPublic ? (Model.PdfFileName ?? "certificate.pdf")
         : single is not null ? $"{single.Number} - {single.PersonName}.pdf" : $"Certificates {batch!.FirstNumber}-{batch.LastNumber}.pdf";
-    pdfName = string.Concat(pdfName.Split(System.IO.Path.GetInvalidFileNameChars()));
+    pdfName = CertificateRules.SafeFileName(pdfName);
     var showMail = !isPublic && Model.MailEnabled && (single is { IsRevoked: false } || batch is not null);
     // A page holds certificates of one branch; its design decides the sheet's look, fonts and the logo.
     var designs = Model.Sheets.Select(s => s.Design).DistinctBy(d => d.Key).ToList();

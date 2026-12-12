@@ -16,6 +16,14 @@ public sealed class Branch
     /// <summary>Start of every certificate number of this branch, e.g. RDSC → RDSC000025. Different for each branch.</summary>
     public string NumberPrefix { get; set; } = "";
 
+    /// <summary>
+    /// How numbers are built: <see cref="Services.NumberStyles.Plain"/> (RDSC000025) or
+    /// <see cref="Services.NumberStyles.Coded"/> (DDA/DRTP/2026/A0001: prefix / course code / year / letter + 4 digits).
+    /// </summary>
+    public string NumberStyle { get; set; } = Services.NumberStyles.Plain;
+
+    public bool UsesCourseCodes => NumberStyle == Services.NumberStyles.Coded;
+
     /// <summary>Which certificate design this branch prints (a key of <see cref="Services.CertificateDesigns"/>).</summary>
     public string Design { get; set; } = "";
 
@@ -60,6 +68,12 @@ public sealed class CertificateType
     /// </summary>
     public string? DetailsEn { get; set; }
     public string? DetailsAr { get; set; }
+
+    /// <summary>
+    /// Short course code in the number (DRTP in DDA/DRTP/2026/A0001), for branches that number by course code. Each
+    /// code counts on its own, from A0001 every year.
+    /// </summary>
+    public string? NumberCode { get; set; }
 
     public bool IsActive { get; set; } = true;
     public DateTime CreatedUtc { get; set; }

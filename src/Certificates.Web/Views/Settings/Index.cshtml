@@ -6,7 +6,15 @@
 <div class="page-head">
     <div>
         <h1>Numbering</h1>
-        <div class="muted">Numbers of <b>@Model.BranchName</b>, given automatically one after another. Each branch has its own series.</div>
+        @if (Model.UsesCourseCodes)
+        {
+            <div class="muted">Numbers of <b>@Model.BranchName</b>: prefix / course code / year / letter + 4 digits (e.g. @Model.Prefix/DRTP/@Model.SeriesYear/A0001).
+                Each course has its own series, starting again at A0001 every year; after A9999 comes B0001.</div>
+        }
+        else
+        {
+            <div class="muted">Numbers of <b>@Model.BranchName</b>, given automatically one after another. Each branch has its own series.</div>
+        }
     </div>
 </div>
 
@@ -15,24 +23,82 @@
     <div><span class="muted small">Last issued</span><b>@(Model.LastIssuedNumber ?? "none yet")</b></div>
 </div>
 
-<form method="post" class="card" style="max-width:640px">
-    <div class="field">
-        <label asp-for="NextSerial"></label>
-        <div style="display:flex;gap:8px;align-items:center">
-            <span class="muted">@Model.Prefix</span>
-            <input asp-for="NextSerial" type="number" min="1" style="max-width:180px" />
-            <button class="btn" type="submit">Save</button>
+@if (Model.UsesCourseCodes)
+{
+    @if (Model.TypesWithoutCode.Count > 0)
+    {
+        <div class="alert alert-warn">
+            <b>No course code yet:</b> @string.Join(", ", Model.TypesWithoutCode).
+            These can't be issued until a code is added under <a href="@Url.Action("Index", "CertificateTypes")">Certificate types</a>.
         </div>
-        <span class="muted small">To continue after old certificates (e.g. the last paper one was @(Model.Prefix)000025), enter 26. It can't go back to a number already used.</span>
-        <span asp-validation-for="NextSerial"></span>
+    }
+
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Course code</th><th>Certificate type</th><th>Next number (@Model.SeriesYear)</th></tr></thead>
+            <tbody>
+            @if (Model.Series.Count == 0)
+            {
+                <tr><td colspan="3" class="muted">No certificate type has a course code yet.</td></tr>
+            }
+            @foreach (var s in Model.Series)
+            {
+                <tr>
+                    <td><b>@s.Code</b></td>
+                    <td>@s.Course @if (!s.IsActive) { <span class="badge">Hidden</span> }</td>
+                    <td>@s.NextNumber</td>
+                </tr>
+            }
+            </tbody>
+        </table>
     </div>
-</form>
+
+    @if (Model.Series.Count > 0)
+    {
+        <form method="post" asp-action="SetSeries" class="card" style="max-width:720px;margin-top:16px">
+            <div class="field">
+                <label>Continue a course's numbers</label>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    <span class="muted">@Model.Prefix /</span>
+                    <select name="seriesCode" style="max-width:160px">
+                        @foreach (var s in Model.Series)
+                        {
+                            <option value="@s.Code" selected="@(Model.SeriesCode == s.Code)">@s.Code</option>
+                        }
+                    </select>
+                    <span class="muted">/</span>
+                    <input name="seriesYear" type="number" min="2000" max="2100" value="@Model.SeriesYear" style="max-width:100px" />
+                    <span class="muted">/</span>
+                    <input name="seriesNext" type="text" maxlength="5" placeholder="A0150" value="@Model.SeriesNext" style="max-width:110px;text-transform:uppercase" />
+                    <button class="btn" type="submit">Save</button>
+                </div>
+                <span class="muted small">To continue after old certificates (e.g. the last paper one was @Model.Prefix/DRTP/@Model.SeriesYear/A0149), enter A0150. It can't go back to a number already used.</span>
+                <span asp-validation-for="SeriesNext"></span>
+            </div>
+        </form>
+    }
+}
+else
+{
+    <form method="post" class="card" style="max-width:640px">
+        <div class="field">
+            <label asp-for="NextSerial"></label>
+            <div style="display:flex;gap:8px;align-items:center">
+                <span class="muted">@Model.Prefix</span>
+                <input asp-for="NextSerial" type="number" min="1" style="max-width:180px" />
+                <button class="btn" type="submit">Save</button>
+            </div>
+            <span class="muted small">To continue after old certificates (e.g. the last paper one was @(Model.Prefix)000025), enter 26. It can't go back to a number already used.</span>
+            <span asp-validation-for="NextSerial"></span>
+        </div>
+    </form>
+}
 
 <h2>Fixed settings</h2>
 <div class="table-wrap">
     <table>
         <tbody>
-            <tr><th style="width:240px">Number prefix</th><td>@Model.Prefix <span class="muted small">(set per branch under Branches)</span></td></tr>
+            <tr><th style="width:240px">Number prefix</th><td>@Model.Prefix <span class="muted small">(set per branch under Branches, with the number format)</span></td></tr>
             <tr><th>Certificate date</th><td>Day of issue + @Model.IssueDateOffsetDays days (@Model.TimeZone time)</td></tr>
             <tr><th>QR code address</th><td>@Model.PublicBaseUrl</td></tr>
         </tbody>

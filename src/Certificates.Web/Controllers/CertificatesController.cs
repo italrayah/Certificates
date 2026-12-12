@@ -216,7 +216,7 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
             Sheets = await SheetsAsync(certs, ct),
             IsPublic = true,
             Heading = $"{certs.Count} selected certificate{(certs.Count == 1 ? "" : "s")}",
-            PdfFileName = string.Concat(name.Split(Path.GetInvalidFileNameChars())),
+            PdfFileName = CertificateRules.SafeFileName(name),
             BackUrl = Url.Action(nameof(Index)),
         });
     }
@@ -244,8 +244,14 @@ public sealed class CertificatesController(CertificatesDbContext db, Certificate
     {
         var branch = await certificates.BranchAsync(ct);
         model.Types = await db.CertificateTypes.AsNoTracking().Where(t => t.IsActive).OrderBy(t => t.NameEn).ToListAsync(ct);
-        model.NextNumber = certificates.Format(branch, await certificates.GetNextSerialAsync(branch, ct));
         model.DefaultIssueDate = certificates.IssueDateForNow();
+        // With course-code numbering the number depends on the course chosen (and the year of the certificate date).
+        var date = model.IssueDate ?? model.DefaultIssueDate;
+        if (branch.UsesCourseCodes)
+            foreach (var t in model.Types)
+                model.NextNumbers[t.Id] = (await certificates.PreviewNumbersAsync(branch, t, date, 1, ct)).First;
+        model.NumberWithoutType = (await certificates.PreviewNumbersAsync(branch, null, date, 1, ct)).First;
+        model.NextNumber = model.CertificateTypeId is { } chosen && model.NextNumbers.TryGetValue(chosen, out var n) ? n : model.NumberWithoutType;
         model.NationalitySuggestions = await db.Certificates.AsNoTracking()
             .Select(c => c.Nationality).Distinct().OrderBy(n => n).Take(300).ToListAsync(ct);
     }

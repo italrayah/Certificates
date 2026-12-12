@@ -1,11 +1,11 @@
 @model SheetViewModel
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
-@* Dallah Driving Academy design, from the designer's PDF "Dalla_Delivery_Rider_Bilingual_Certificate".
+@* Dallah Driving Academy design, from the designer's final PDF "Dalla_Delivery_Rider_Final_design" (12-12-2026).
    The frame, watermark and logo are one background picture (images/dallah/certificate-background.jpg); everything
    printed on it is below, positioned in mm (certificate-dallah.css). *@
 @{
     var c = Model.Certificate;
-    var fileName = string.Concat($"{c.Number} - {c.PersonName}.pdf".Split(System.IO.Path.GetInvalidFileNameChars()));
+    var fileName = CertificateRules.SafeFileName($"{c.Number} - {c.PersonName}.pdf");
     // The Academy Manager's signature and the academy's stamp (wwwroot/images/dallah/signature.png, stamp.png).
     // Without a file that part stays empty, to be signed or stamped by hand.
     var hasSignature = System.IO.File.Exists(System.IO.Path.Combine(Env.WebRootPath, "images", "dallah", "signature.png"));
@@ -25,9 +25,9 @@
     <div class="dl-presented-ar" dir="rtl">منحت هذه الشهادة إلى :</div>
     <div class="dl-presented-en">This certificate is presented to:</div>
 
-    @* Name on the right, QID in the middle, nationality on the left, as in the design *@
+    @* Nationality on the left, name in the middle, QID on the right, as in the final design *@
     <div class="dl-col dl-col-name">
-        <div class="dl-label">Name <span class="dl-label-bar">|</span> <span dir="rtl">الاسم</span></div>
+        <div class="dl-label">Name<span class="dl-label-bar">|</span> <span dir="rtl">الاسم</span></div>
         @if (!string.IsNullOrWhiteSpace(c.PersonNameAr))
         {
             <div class="dl-value-ar" dir="rtl" data-fit>@c.PersonNameAr</div>
